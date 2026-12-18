@@ -52,8 +52,10 @@ jobs:
           python3 -c '
           import re, pathlib
           src = pathlib.Path("GlasbyPraeger/Certificates.lean").read_text()
+          src_noc = re.sub(r"/-.*?-/", "", src, flags=re.S)
+          src_noc = re.sub(r"--[^\n]*", "", src_noc)
           for bad in ["sorry", "admit", "native_decide", "axiom "]:
-              assert bad not in src, f"Forbidden token {bad} in Certificates.lean"
+              assert bad not in src_noc, f"Forbidden token {bad} in Certificates.lean"
           out = pathlib.Path("audit_out.txt").read_text()
           lines = [l for l in out.splitlines() if "depends on axioms:" in l]
           assert len(lines) == 17, f"Expected 17 audited theorems, got {len(lines)}"
