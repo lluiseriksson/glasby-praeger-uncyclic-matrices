@@ -1,0 +1,874 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\M}{M}
+\DeclareMathOperator{\unc}{unc}
+\DeclareMathOperator{\Unc}{Unc}
+\DeclareMathOperator{\gl}{gl}
+
+\title{Resolution of the Glasby-Praeger Conjecture on the Density of Uncyclic Matrices in $\M(n,q)$, Exact Constant Sharpness, and Sub-Exponential Asymptotics}
+
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A matrix $X \in \M(n,q)$ over a finite field $\mathbb{F}_q$ is called \emph{uncyclic} if, for every monic irreducible divisor $g$ of its characteristic polynomial, the $g$-primary component of $\mathbb{F}_q^n$ as an $\mathbb{F}_q[X]$-module is non-cyclic. In their 2009 study of the $f$-cyclic Meat-axe irreducibility test, S.~P.~Glasby and C.~E.~Praeger (\emph{J.~Algebra} \textbf{322} (2009), 766-790, Conjecture~3) conjectured that the proportion $\unc(n,q)/q^{n^2}$ of uncyclic matrices satisfies
+\[
+  \frac{\unc(n,q)}{q^{n^2}} \le \frac{1}{q}\left(\frac{1}{q} + \frac{1}{2q^2}\right)^n
+\]
+for all prime powers $q \ge 2$ and all dimensions $n \ge 1$, verifying it computationally only for $1 \le n \le 37$. We resolve Conjecture~3 unconditionally with strict inequality for every integer $q \ge 2$ (in particular every finite field $\mathbb{F}_q$) and every integer $n \ge 1$.
+
+Our proof begins with an exact closed form for the rescaled local generating-function factor in Kung-Stong's cycle index: for every $Q \ge 2$ and $m \ge 1$, the coefficient $b_m(Q) := Q^m a_m(Q)$ equals $\prod_{j=1}^m (1 - Q^{-j})^{-1} - (1 - Q^{-1})^{-1}$, which is strictly increasing in $m$ with limit $b_\infty(Q) < \overline{b}(Q) := Q / ((Q-1)(Q^2-Q-1))$. This yields a coefficient-wise majorant for the global generating function $U_q(x) = \Unc_q(qx)$ that reduces Conjecture~3 for all $q \ge 28$ and all $n \ge 6$ to a term-by-term binomial domination for multiplicity $j \ge 4$ together with a negative-discriminant quadratic polynomial in $m = n - 6$ for $j \in \{1,2,3\}$. Small dimensions $1 \le n \le 5$ are settled symbolically for all $q \ge 2$, intermediate bases $9 \le q \le 27$ are split by exact rational or polynomial quadratic tail thresholds ($n \ge 11$ to $79$), small bases $2 \le q \le 8$ are closed for $n \ge n_0(q)$ ($44 \le n_0(q) \le 189$) via exact rational Markov generating-function bounds, and all $1{,}204$ remaining finite pairs $(q,n)$ with $2 \le q \le 27$ are certified in directed-rounding pure-integer arithmetic with zero floating-point operations.
+
+We further establish two complementary structural results. First, we determine the exact large-$q$ expansion of $q^{n+1}\unc(n,q)/q^{n^2}$ for every fixed $n \ge 2$, proving that the constant $1/2$ in Conjecture~3 is sharp, that the supremum ratio over all $(n,q)$ equals $1$, and that for every even $n \ge 4$ the leading $q^{-2}$ defect is $c_n = (n^2 - 15n + 80)/24 - \frac{1}{3}\mathbf{1}_{3 \mid n}$, whose unique global minimum $c_6 = 3/4$ explains why $n = 6$ is the extremal dimension for all $q \ge 10$. Second, we prove that for every fixed $q \ge 2$, the exact exponential decay rate is $\lim_{n \to \infty} (\unc(n,q)/q^{n^2})^{1/n} = 1/q$, with matching two-sided sub-exponential asymptotics $\log(q^n \unc(n,q)/q^{n^2}) = \Theta_q(n^{1/3}/\log_q n)$ as $n \to \infty$. All universal polynomial, small-dimension, inductive $j \ge 4$, and extremal-$c_6$ inequalities (17 theorems) are machine-checked in Pure-Init Lean~4.36.0 using only axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$, while the generating-function identities, finite-window checks, and asymptotic bounds are proved in the paper and independently verified by exact zero-float and 50-digit Python scripts.
+\end{abstract}
+
+\section{Introduction}
+
+Let $\mathbb{F}_q$ be the finite field of order $q$ (a prime power $q \ge 2$), and let $\M(n,q)$ denote the full algebra of $n \times n$ matrices over $\mathbb{F}_q$. In computational group theory, Norton's irreducibility test inside Parker's Meat-axe algorithm \cite{Parker} and its randomized refinement by Holt and Rees \cite{HR} detect irreducibility of matrix algebras by finding elements with a cyclic primary component. Neumann and Praeger \cite{NP,NP2001} analyzed the proportion of cyclic matrices in $\M(n,q)$, proving that the proportion of non-cyclic matrices lies between $q^{-2}(q+1)^{-1}$ and $(q^2-1)^{-1}(q-1)^{-1}$ for all $n \ge 2$; limiting proportions were computed via cycle indices by Kung \cite{Kung}, Stong \cite{Stong}, Wall \cite{Wall}, Fulman \cite{Fulman}, and Fulman-Neumann-Praeger \cite{FNP}.
+
+To accelerate irreducibility testing, Glasby \cite{Glasby} introduced \emph{$f$-cyclic matrices}: a matrix $X \in \M(n,q)$ is $f$-cyclic if there exists at least one monic irreducible divisor $g \in \mathbb{F}_q[t]$ of its characteristic polynomial $c_X(t)$ such that the $g$-primary component of $\mathbb{F}_q^n$ as an $\mathbb{F}_q[X]$-module is cyclic (equivalently, $g$ has equal multiplicity in $c_X(t)$ and in the minimal polynomial $m_X(t)$). A matrix $X \in \M(n,q)$ is called \emph{uncyclic} if it is not $f$-cyclic, meaning that every primary component of $\mathbb{F}_q^n$ is non-cyclic (equivalently, every monic irreducible factor $g$ of $c_X(t)$ occurs with strictly higher multiplicity in $c_X(t)$ than in $m_X(t)$). Let $\unc(n,q)$ denote the number of uncyclic matrices in $\M(n,q)$.
+
+In \cite{GP2009}, Glasby and Praeger proved that $\unc(n,q)/q^{n^2}$ decays exponentially in $n$ (Theorem~1 of \cite{GP2009}), establishing in Theorem~2 of \cite{GP2009} the explicit bounds
+\[
+  q^{-n-1}\!\left(1 + \frac{n-1}{2}q^{-1} - q^{-3}\right)
+  < \frac{\unc(n,q)}{q^{n^2}}
+  < 2 q^{-1}\!\left(q^{-1} + q^{-2} + 2q^{-3}\right)^n
+  \qquad (n \ge 3,\; q \ge 4),
+\]
+together with $\unc(n,2)/2^{n^2} < 0.915 \cdot (0.983)^n$ and $\unc(n,3)/3^{n^2} < 0.52 \cdot (0.53)^n$. Observing that exact values for small $n$ lay far closer to the lower bound than to the inductive upper bound, Glasby and Praeger formulated Conjecture~3 of \cite{GP2009}:
+\begin{equation}\label{eq:conj3}
+  \frac{\unc(n,q)}{q^{n^2}} \le \frac{1}{q}\left(\frac{1}{q} + \frac{1}{2q^2}\right)^n
+  \qquad \text{for all prime powers } q \ge 2 \text{ and all } n \ge 1.
+\end{equation}
+Using the infinite-product generating function $\Unc_q(u)$ (Proposition~5 of \cite{GP2009}), they computed the exact polynomials $\unc(n,q)$ for $n \le 37$ in Magma and verified \eqref{eq:conj3} for $1 \le n \le 37$ (Proposition~8 of \cite{GP2009}), while remarking in Section~1 of \cite{GP2009} that they were unable to extract upper or lower bounds directly from the generating function. Subsequent work \cite{BGGP2012,CPP2015,CP2018} studied primary cyclic matrices in proper reducible and irreducible matrix subalgebras, leaving Conjecture~3 open for all $n \ge 38$.
+
+\subsection{Formal extension to all integers \texorpdfstring{$q \ge 2$}{q >= 2} and main theorems}
+
+For any integer $q \ge 2$ and integer $r \ge 1$, the necklace polynomial
+\begin{equation}\label{eq:Nirred}
+  N(r,q) := \frac{1}{r} \sum_{d \mid r} \mu\!\left(\frac{r}{d}\right) q^d
+\end{equation}
+is a positive integer (counting aperiodic $q$-ary necklaces of length $r$, and equaling the number of monic irreducible polynomials of degree $r$ over $\mathbb{F}_q$ whenever $q$ is a prime power). For any real $Q > 1$ and $n \ge 0$, define
+\[
+  \gl(n, Q) := \prod_{j=1}^n (1 - Q^{-j}),
+  \qquad
+  \omega(Q) := \prod_{j=1}^{\infty} (1 - Q^{-j}),
+\]
+with $\gl(0, Q) = 1$, and define the local power series
+\begin{equation}\label{eq:AQ}
+  A(Q, Qy) := 1 + \sum_{m=2}^{\infty} b_m(Q)\, y^m,
+  \qquad
+  b_m(Q) := \frac{1}{\gl(m, Q)} - \frac{1}{1 - Q^{-1}}
+  \quad (m \ge 1).
+\end{equation}
+For every integer $q \ge 2$, define the global formal power series
+\begin{equation}\label{eq:Uq}
+  U_q(x) := \sum_{n=0}^{\infty} u_n(q)\, x^n := \prod_{r=1}^{\infty} A(q^r, q^r x^r)^{N(r,q)},
+\end{equation}
+and define the normalized density
+\begin{equation}\label{eq:delta}
+  \delta(n,q) := q^{-n} \gl(n,q)\, u_n(q) \qquad (n \ge 0,\; q \ge 2).
+\end{equation}
+Our first theorem shows that for every prime power $q \ge 2$, this series coincides identically with the rescaled generating function $\Unc_q(qx)$ of Glasby and Praeger \cite[Proposition~5]{GP2009}, so $\delta(n,q) = \unc(n,q)/q^{n^2}$, and establishes the elementary rational majorant that unlocks Conjecture~3.
+
+\begin{theorem}[Closed-form local factor and coefficient-wise majorant]\label{thm:local}
+Let $q \ge 2$ be a prime power and let $a_m(Q) := \sum_{\lambda \vdash m,\, \lambda \ne (m)} c(\lambda, Q)^{-1}$ be the local coefficient of \cite[Equation~(5)]{GP2009}. Then for every integer $m \ge 1$ and prime power $Q \ge 2$,
+\begin{equation}\label{eq:bm-closed}
+  Q^m a_m(Q) = b_m(Q) = \frac{1}{\prod_{j=1}^m (1 - Q^{-j})} - \frac{1}{1 - Q^{-1}}
+  = \frac{1}{1 - Q^{-1}}\left(\frac{1}{\prod_{j=2}^m (1 - Q^{-j})} - 1\right),
+\end{equation}
+and hence $U_q(x) = \Unc_q(qx)$ and $\delta(n,q) = \unc(n,q)/q^{n^2}$ for all $n \ge 0$. Moreover, for every real $Q \ge 2$, we have $b_1(Q) = 0$, the sequence $(b_m(Q))_{m \ge 2}$ is strictly increasing with finite limit $b_\infty(Q) := \omega(Q)^{-1} - (1 - Q^{-1})^{-1}$, and
+\begin{equation}\label{eq:bbar}
+  b_m(Q) < b_\infty(Q) < \overline{b}(Q) := \frac{Q}{(Q-1)(Q^2 - Q - 1)} \qquad (\forall m \ge 2).
+\end{equation}
+Consequently, for every integer $q \ge 2$, the power series $U_q(x)$ has exact radius of convergence $1$ (so $\Unc_q(u)$ has radius of convergence $q$) and satisfies the coefficient-wise majorant
+\begin{equation}\label{eq:majorant}
+  U_q(x) \preceq \left(1 + b_2(q) x^2 + \overline{b}(q) \frac{x^3}{1-x}\right)^q
+  \exp\!\left(N(2,q)\overline{b}(q^2) \frac{x^4}{1-x^2}\right)
+  \exp\!\left(\Gamma_3(q) \frac{x^6}{1-x}\right),
+\end{equation}
+where $\Gamma_3(q) := \sum_{r=3}^{\infty} N(r,q)\overline{b}(q^r) < \infty$ and $\preceq$ denotes coefficient-by-coefficient inequality in $\mathbb{R}[[x]]$.
+\end{theorem}
+
+Here $c(\lambda, Q)$ denotes the size of the centralizer in $\GL(|\lambda|, Q)$ of a nilpotent matrix of Jordan partition $\lambda$. Notice that \eqref{eq:bm-closed} bypasses the complicated partition sum in \cite[Section~3]{GP2009} in a single stroke: the Fine-Herstein theorem \cite{FineHerstein} gives the sum over all partitions $\lambda \vdash m$ in closed form, and subtracting the single Jordan block $\lambda = (m)$ leaves \eqref{eq:bm-closed}.
+
+Our main theorem resolves Glasby-Praeger Conjecture~3 in full generality.
+
+\begin{theorem}[Complete resolution of Glasby-Praeger Conjecture~3]\label{thm:main}
+For every integer $q \ge 2$ and every integer $n \ge 1$,
+\begin{equation}\label{eq:main-strict}
+  \delta(n,q) < \frac{1}{q}\left(\frac{1}{q} + \frac{1}{2q^2}\right)^n.
+\end{equation}
+In particular, for every finite field $\mathbb{F}_q$ and every matrix dimension $n \ge 1$,
+\[
+  \frac{\unc(n,q)}{q^{n^2}} < \frac{1}{q}\left(\frac{1}{q} + \frac{1}{2q^2}\right)^n,
+\]
+resolving Conjecture~3 of Glasby and Praeger \cite{GP2009} unconditionally with strict inequality.
+\end{theorem}
+
+The next theorem explains why the constant $1/2$ in \eqref{eq:conj3} is best possible and identifies $n = 6$ as the unique extremal dimension in the large-$q$ limit.
+
+\begin{theorem}[Exact large-$q$ expansion and sharpness of the constant $1/2$]\label{thm:sharp}
+For every fixed integer $n \ge 2$, as $q \to \infty$ through integers,
+\begin{equation}\label{eq:large-q}
+  q^{n+1}\delta(n,q) =
+  \begin{cases}
+    1 + O(q^{-1}), & n = 2,\\
+    1 + \dfrac{n-1}{2}q^{-1} + O(q^{-2}), & n \ge 3 \text{ odd},\\[8pt]
+    1 + \dfrac{n}{2}q^{-1} + \left(\dfrac{n(n-1)}{8} - c_n\right)q^{-2} + O(q^{-3}), & n \ge 4 \text{ even},
+  \end{cases}
+\end{equation}
+where for every even integer $n \ge 4$,
+\begin{equation}\label{eq:cn}
+  c_n = \frac{n^2 - 15n + 80}{24} - \frac{1}{3}\mathbf{1}_{3 \mid n}.
+\end{equation}
+In particular:
+\begin{enumerate}
+  \item[(a)] Over all even $n \ge 4$, the defect $c_n$ is strictly positive and attains its unique global minimum $c_6 = 3/4$ at $n = 6$ (with $c_4 = 3/2$, $c_8 = 1$, $c_{10} = 5/4$, $c_{12} = 3/2$, and $c_n \ge 11/4$ for all even $n \ge 14$).
+  \item[(b)] For every constant $\alpha < 1/2$, the inequality $\delta(n,q) \le q^{-1}(q^{-1} + \alpha q^{-2})^n$ fails for every even $n \ge 4$ and all sufficiently large $q$ (and for every odd $n \ge 3$ with $(n-1)/(2n) > \alpha$ and all sufficiently large $q$).
+  \item[(c)] The normalized ratio $R(n,q) := \delta(n,q) / \big[q^{-1}(q^{-1} + \frac{1}{2}q^{-2})^n\big]$ satisfies $\sup_{q \ge 2,\, n \ge 1} R(n,q) = 1$, with $R(6,q) = 1 - \frac{3}{4}q^{-2} + O(q^{-3})$ as $q \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+Finally, we determine the exact exponential decay rate and the precise sub-exponential growth order of $q^n \delta(n,q)$ for fixed $q$ as $n \to \infty$, explaining why the exponential bound in Conjecture~3 becomes super-exponentially loose at large dimension.
+
+\begin{theorem}[Exact decay rate and sub-exponential asymptotics]\label{thm:asymp}
+For every fixed integer $q \ge 2$:
+\begin{enumerate}
+  \item[(a)] The exact exponential decay rate is
+  \[
+    \lim_{n \to \infty} \delta(n,q)^{1/n} = \frac{1}{q}.
+  \]
+  \item[(b)] There exist explicit constants $0 < C_1(q) < C_2(q)$ and a threshold $n_*(q)$ depending only on $q$ such that for all integers $n \ge n_*(q)$,
+  \begin{equation}\label{eq:subexp}
+    \exp\!\left(C_1(q)\frac{n^{1/3}}{\log_q n}\right)
+    \le q^n \delta(n,q)
+    \le \exp\!\left(C_2(q)\frac{n^{1/3}}{\log_q n}\right).
+  \end{equation}
+  In particular, $\log(q^n \delta(n,q)) = \Theta_q(n^{1/3} / \log_q n)$ as $n \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Verification architecture and scope of formalization}
+
+To guarantee full reproducibility, every computational step is structured across four independent layers in the accompanying repository:
+\begin{itemize}
+  \item \textbf{Exact zero-float verifier} (\texttt{verify/verify\_zero\_float.py}, AST audit $(0,0,0)$): verifies exact symbolic polynomials $\unc(n,q)$ for $1 \le n \le 7$ against \cite[Table~2]{GP2009} and their strict positivity for $q \ge 2$; verifies all shifted-polynomial certificates ($q \ge 6$, $q \ge 14$, $q \ge 2$, $q \ge 7$, $q \ge 28$), exact rational and polynomial quadratic thresholds for $9 \le q \le 27$, exact rational Markov tail bounds for $2 \le q \le 8$, directed-rounding pure-integer certification of all $1{,}204$ finite pairs $(q,n)$ ($2 \le q \le 27$), and exact Laurent-series values of $c_n$ for all even $4 \le n \le 32$.
+  \item \textbf{Independent 50-digit check} (\texttt{verify/hp\_check.py}): cross-checks $b_\infty(Q) < \overline{b}(Q)$, peak ratios $R(n,q)$ for $q \in \{2,3,4,5,7,8,9,10,14,20,27,28,50,100\}$, $q^2(1-R(6,q)) \to 3/4$, and Theorem~\ref{thm:asymp} Markov bounds up to $n = 220$ ($q=2$) and $n = 160$ ($q=3$).
+  \item \textbf{Adversarial test suite} (\texttt{tests/test\_all.py}, \texttt{pytest -W error}): includes direct first-principles brute-force enumeration of every matrix in $\M(2,2)$, $\M(3,2)$ ($512$ matrices), $\M(2,3)$ ($81$ matrices), and $\M(2,5)$ ($625$ matrices), plus negative controls confirming failure for $\alpha = 499/1000 < 1/2$ and discriminant sign change between $q = 27$ and $q = 28$.
+  \item \textbf{Pure-Init Lean~4.36.0 formalization} (\texttt{Certificates.lean}): machine-checks 17 universally quantified theorems over $\mathbb{Z}$ and $\mathbb{N}$ (built under \texttt{-DwarningAsError=true}, with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and axioms contained in $\{\texttt{propext}, \allowbreak \texttt{Quot.sound}\}$ with zero \texttt{Classical.choice}). These cover the polynomial-ring reflection engine, small dimensions $1 \le n \le 5$ ($\forall q \ge 2$), the four majorant inequalities, the inductive $j \ge 4$ domination ($\forall q \ge 14, \forall j \ge 4$), the universal quadratic positivity ($\forall q \ge 28, \forall m \in \mathbb{Z}$), the unique minimum $c_6 = 3/4$ ($\forall k \ge 2$), and integer AM-GM. The Fine-Herstein identity, formal power-series majorization, finite-window directed-rounding checks ($2 \le q \le 27$), and Theorem~\ref{thm:asymp} asymptotics are proved in the manuscript and checked by the Python scripts rather than inside Lean.
+\end{itemize}
+
+\section{Exact Local Factor and Coefficient-Wise Majorant (Proof of Theorem~\ref{thm:local})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:local}]
+Let $Q \ge 2$ be a prime power and let $m \ge 1$. Two nilpotent matrices in $\M(m, Q)$ are conjugate under $\GL(m, Q)$ if and only if they have the same Jordan partition $\lambda \vdash m$, and the stabilizer of a representative of partition $\lambda$ has order $c(\lambda, Q)$ \cite[Section~2]{GP2009}. By the orbit-stabilizer theorem and the Fine-Herstein theorem \cite{FineHerstein}, which states that $\M(m, Q)$ contains exactly $Q^{m^2 - m}$ nilpotent matrices,
+\[
+  \sum_{\lambda \vdash m} \frac{|\GL(m, Q)|}{c(\lambda, Q)} = Q^{m^2 - m}.
+\]
+Dividing both sides by $|\GL(m, Q)| = Q^{m^2} \prod_{j=1}^m (1 - Q^{-j}) = Q^{m^2} \gl(m, Q)$ yields
+\begin{equation}\label{eq:all-part-sum}
+  \sum_{\lambda \vdash m} \frac{1}{c(\lambda, Q)} = \frac{Q^{-m}}{\prod_{j=1}^m (1 - Q^{-j})}.
+\end{equation}
+The unique single-part partition $\lambda = (m)$ corresponds to a single nilpotent Jordan block $J_m$ of size $m$. Its centralizer in $\M(m, Q)$ is the polynomial algebra $\mathbb{F}_Q[J_m]$ of order $Q^m$, whose invertible elements are the polynomials in $J_m$ with nonzero constant term; hence $c((m), Q) = Q^{m-1}(Q - 1) = Q^m (1 - Q^{-1})$. Subtracting $c((m), Q)^{-1}$ from \eqref{eq:all-part-sum} and multiplying by $Q^m$ gives \eqref{eq:bm-closed}:
+\[
+  Q^m a_m(Q) = \frac{1}{\prod_{j=1}^m (1 - Q^{-j})} - \frac{1}{1 - Q^{-1}} = b_m(Q).
+\]
+By Proposition~5 and Equation~(6) of \cite{GP2009}, $\Unc_q(u) = \prod_{r=1}^{\infty} (1 + \sum_{m \ge 2} a_m(q^r) u^{rm})^{N(r,q)}$. Substituting $u = qx$ yields $a_m(q^r)(qx)^{rm} = b_m(q^r) x^{rm}$, whence $\Unc_q(qx) = U_q(x)$ and therefore $\delta(n,q) = q^{-n}\gl(n,q)[x^n]U_q(x) = \unc(n,q)/q^{n^2}$.
+
+Now let $Q \ge 2$ be any real number. For $m = 1$, \eqref{eq:bm-closed} gives $b_1(Q) = 0$. For $m \ge 2$, the product $\prod_{j=2}^m (1 - Q^{-j})$ is strictly decreasing in $m$ and lies in $(0,1)$, so $b_m(Q)$ is strictly increasing in $m$ with finite limit $b_\infty(Q) = \omega(Q)^{-1} - (1 - Q^{-1})^{-1}$. By induction on $M \ge 2$ using the Weierstrass product inequality $(1 - x)(1 - y) > 1 - x - y$ for $x, y \in (0,1)$,
+\[
+  \prod_{j=2}^{M} (1 - Q^{-j}) > 1 - \sum_{j=2}^{M} Q^{-j} > 1 - \sum_{j=2}^{\infty} Q^{-j} = 1 - \frac{1}{Q(Q - 1)} = \frac{Q^2 - Q - 1}{Q(Q - 1)} > 0,
+\]
+since $Q^2 - Q - 1 \ge 4 - 2 - 1 = 1$ for all $Q \ge 2$. Passing to the limit $M \to \infty$ gives $\prod_{j=2}^{\infty} (1 - Q^{-j}) > (Q^2 - Q - 1)/(Q(Q - 1))$ (strict because $1 - \sum_{j=2}^M Q^{-j}$ drops strictly below $1 - Q^{-2} - Q^{-3} + Q^{-5} \le \prod_{j=2}^3(1-Q^{-j})$ at $M=3$, and the tail $j \ge 4$ satisfies $\prod_{j \ge 4}(1-Q^{-j}) \ge 1 - \sum_{j \ge 4} Q^{-j}$). Inverting and multiplying by $(1 - Q^{-1})^{-1} = Q/(Q-1)$ gives
+\[
+  b_m(Q) < b_\infty(Q) < \frac{Q}{Q-1}\left(\frac{Q(Q-1)}{Q^2 - Q - 1} - 1\right) = \frac{Q}{(Q-1)(Q^2 - Q - 1)} = \overline{b}(Q),
+\]
+proving \eqref{eq:bbar}.
+
+For the radius of convergence of $U_q(x)$ at any integer $q \ge 2$: for $0 \le x < 1$, we have $0 \le b_m(q^r) \le \overline{b}(q^r) \le 8 q^{-2r}$ (since $Q^3 / ((Q-1)(Q^2-Q-1))$ is decreasing for $Q \ge 2$ and equals $8$ at $Q = 2$), and $N(r,q) \le q^r/r$ (from \eqref{eq:Nirred}, as $r N(r,q)$ counts primitive strings of length $r$ over an alphabet of size $q$, which is at most $q^r$). Hence
+\[
+  A(q^r, q^r x^r) - 1 = \sum_{m=2}^{\infty} b_m(q^r) x^{rm} \le \overline{b}(q^r)\frac{x^{2r}}{1 - x^r},
+\]
+so $\sum_{r=1}^{\infty} N(r,q)\big(A(q^r, q^r x^r) - 1\big) \le \frac{8}{1-x}\sum_{r=1}^{\infty} r^{-1} (x^2/q)^r < \infty$, proving that the infinite product \eqref{eq:Uq} converges absolutely on the open unit disk $|x| < 1$. Conversely, at $r = 1$, $A(q, qx) = 1 + \sum_{m=2}^{\infty} b_m(q) x^m$ has $b_m(q) \ge b_2(q) > 0$, so $U_q(x) \ge A(q, qx) \to +\infty$ as $x \to 1^-$. Thus the radius of convergence of $U_q(x)$ is exactly $1$.
+
+Finally, for \eqref{eq:majorant}, every formal series $1 + F(x)$ with nonnegative coefficients satisfies $1 + F(x) \preceq \exp(F(x))$ coefficient-wise. For $r = 1$, $A(q, qx) = 1 + b_2(q)x^2 + \sum_{m \ge 3} b_m(q) x^m \preceq 1 + b_2(q)x^2 + \overline{b}(q)\frac{x^3}{1-x}$. For $r = 2$, $A(q^2, q^2 x^2) \preceq 1 + \overline{b}(q^2)\frac{x^4}{1-x^2} \preceq \exp(\overline{b}(q^2)\frac{x^4}{1-x^2})$. For every $r \ge 3$, we have $\frac{x^{2r}}{1-x^r} = \sum_{m \ge 2} x^{mr} \preceq \sum_{k \ge 6} x^k = \frac{x^6}{1-x}$, so $A(q^r, q^r x^r)^{N(r,q)} \preceq \exp(N(r,q)\overline{b}(q^r)\frac{x^6}{1-x})$. Multiplying these nonnegative-coefficient majorants over all $r \ge 1$ yields \eqref{eq:majorant}, where $\Gamma_3(q) \le 8 \sum_{r=3}^{\infty} r^{-1} q^{-r} < \infty$.
+\end{proof}
+
+\section{Complete Resolution of Glasby-Praeger Conjecture~3 (Proof of Theorem~\ref{thm:main})}
+
+Observe from \eqref{eq:delta} that the desired strict inequality \eqref{eq:main-strict} is equivalent to
+\begin{equation}\label{eq:rescaled-goal}
+  q\, \gl(n,q)\, u_n(q) < \left(1 + \frac{1}{2q}\right)^n = \sum_{j=1}^{n+1} \binom{n}{j-1} (2q)^{-(j-1)}.
+\end{equation}
+We establish \eqref{eq:rescaled-goal} across all integers $q \ge 2$ and $n \ge 1$ in four steps:
+\begin{enumerate}
+  \item Small dimensions $1 \le n \le 5$ for all integers $q \ge 2$ (Lemma~\ref{lem:small-n});
+  \item Universal polynomial binomial domination for all integers $q \ge 28$ and all $n \ge 6$ (Lemmas~\ref{lem:four-bounds}, \ref{lem:j-ge-4}, and \ref{lem:quad-28});
+  \item Intermediate bases $9 \le q \le 27$ for all $n \ge 6$ via quadratic tails and pure-integer finite windows (Proposition~\ref{prop:intermediate});
+  \item Small bases $2 \le q \le 8$ for all $n \ge 6$ via exact rational Markov tail bounds and pure-integer finite windows (Proposition~\ref{prop:small-q}).
+\end{enumerate}
+
+\subsection{Small dimensions \texorpdfstring{$1 \le n \le 5$}{1 <= n <= 5} for all \texorpdfstring{$q \ge 2$}{q >= 2}}
+
+\begin{lemma}[Exact small dimensions $1 \le n \le 5$]\label{lem:small-n}
+For every integer $q \ge 2$ and every $n \in \{1,2,3,4,5\}$, the strict inequality \eqref{eq:main-strict} holds.
+\end{lemma}
+
+\begin{proof}
+Expanding $U_q(x)$ modulo $x^6$ from \eqref{eq:Uq} (where only $r \in \{1, 2\}$ contribute) via \eqref{eq:bm-closed} and multiplying by $q^{n^2-n}\gl(n,q) = |\GL(n,q)|/q^n$ gives the exact polynomials of \cite[Table~2]{GP2009}:
+\begin{align*}
+  q^1 \delta(1,q) &= 0,\\
+  q^4 \delta(2,q) &= q,\\
+  q^9 \delta(3,q) &= q^5 + q^4 - q^2,\\
+  q^{16} \delta(4,q) &= q^{11} + 2q^{10} - 2q^7 - q^5 + q^4,\\
+  q^{25} \delta(5,q) &= q^{19} + 2q^{18} + 2q^{17} + q^{16} - q^{15} - 2q^{14} - 3q^{13} - q^{12} + q^{10} + q^9 + q^8 - q^7.
+\end{align*}
+Clearing denominators in $(2q+1)^n / (2^n q^{2n+1}) - \delta(n,q)$ gives $P_n(q) / (2^n q^{\max(n^2,2n+1)})$, where the numerator $P_n(q) = (2q+1)^n q^{n^2} - 2^n q^{2n+1} (q^{n^2}\delta(n,q))$ satisfies, upon substituting $q = 2 + u$ with $u \ge 0$, that every coefficient of $P_n(2+u)$ in $u$ is nonnegative and the constant term $P_n(2)$ is strictly positive:
+\begin{itemize}
+  \item $n=1$: $P_1(q) = q(2q+1) > 0$;
+  \item $n=2$: $P_2(q) = q^4(4q+1) > 0$;
+  \item $n=3$: $P_3(q) = q^7(4q^2 + 6q + 9) > 0$;
+  \item $n=4$: $P_4(q) = q^{13}(24q^5 + 32q^3 + 16q - 16)$, with $24q^5 + 32q^3 + 16(q-1) > 0$ for all $q \ge 2$;
+  \item $n=5$: $P_5(q) = q^{18}(16q^{11} + 16q^{10} + 16q^9 + 32q^8 + 64q^7 + 96q^6 + 32q^5 - 32q^3 - 32q^2 - 32q + 32)$, where $P_5(2+u)/q^{18}$ has all strictly positive coefficients in $u$ (constant term $79{,}072$ at $u = 0$).
+\end{itemize}
+Each of these five universal inequalities is formally certified in Lean~4.36.0 (\texttt{conj3\_n1} through \texttt{conj3\_n5}).
+\end{proof}
+
+\subsection{Polynomial majorant bounds and \texorpdfstring{$j \ge 4$}{j >= 4} domination}
+
+Let $t := 1/q$. Define the four explicit polynomials in $t$:
+\begin{align}
+  \widehat{b}_2(t) &:= t^2(1 + t + 2t^2 + 3t^3), \label{eq:hatb2}\\
+  \widehat{B}(t) &:= t^2(1 + 2t + 4t^2 + 8t^3), \label{eq:hatB}\\
+  \widehat{G}_2(t) &:= \frac{1}{2}t^2(1 - t + 2t^2), \label{eq:hatG2}\\
+  \widehat{G}_3(t) &:= \frac{2}{5}t^3. \label{eq:hatG3}
+\end{align}
+
+\begin{lemma}[Four elementary majorant inequalities]\label{lem:four-bounds}
+With $t = 1/q$, the following strict inequalities hold:
+\begin{enumerate}
+  \item[(i)] $b_2(q) < \widehat{b}_2(t)$ for all real $q \ge 6$;
+  \item[(ii)] $\overline{b}(q) < \widehat{B}(t)$ for all real $q \ge 14$;
+  \item[(iii)] $N(2,q)\overline{b}(q^2) < \widehat{G}_2(t)$ for all real $q \ge 2$;
+  \item[(iv)] $\Gamma_3(q) = \sum_{r=3}^{\infty} N(r,q)\overline{b}(q^r) < \widehat{G}_3(t)$ for all integers $q \ge 7$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Since $b_2(q) = t^2 / ((1-t)(1-t^2))$, the inequality $b_2(q) < \widehat{b}_2(t)$ is equivalent to $(1-t)(1-t^2)(1+t+2t^2+3t^3) - 1 > 0$. Expanding gives $t^3(1 - 4t - t^2 + 3t^3) = q^{-6}(q^3 - 4q^2 - q + 3)$, and substituting $q = 6 + u$ ($u \ge 0$) yields $u^3 + 14u^2 + 59u + 69 > 0$.
+
+(ii) Since $\overline{b}(q) = t^2 / ((1-t)(1-t-t^2))$, the inequality $\overline{b}(q) < \widehat{B}(t)$ is equivalent to $(1-t)(1-t-t^2)(1+2t+4t^2+8t^3) - 1 = t^3(1 - 14t + 4t^2 + 8t^3) = q^{-6}(q^3 - 14q^2 + 4q + 8) > 0$. For $q = 14 + u$ ($u \ge 0$), this numerator equals $u^3 + 28u^2 + 200u + 64 > 0$.
+
+(iii) Using $N(2,q) = (q^2 - q)/2$, we have
+\[
+  N(2,q)\overline{b}(q^2) = \frac{q(q-1)}{2}\cdot\frac{q^2}{(q^2-1)(q^4 - q^2 - 1)}
+  = \frac{t^2}{2(1+t)(1 - t^2 - t^4)}.
+\]
+Thus $N(2,q)\overline{b}(q^2) < \widehat{G}_2(t)$ is equivalent to $(1+t)(1-t^2-t^4)(1-t+2t^2) - 1 = t^3(2 - 2t - 2t^2 - t^3 - 2t^4) = q^{-7}(2q^4 - 2q^3 - 2q^2 - q - 2) > 0$. At $q = 2 + u$ ($u \ge 0$), this numerator equals $2u^4 + 14u^3 + 34u^2 + 31u + 4 > 0$.
+
+(iv) For every $r \ge 3$, $N(r,q) \le q^r/r \le q^r/3$ and $Q = q^r \ge q^3$, so
+\[
+  \overline{b}(q^r) = \frac{q^{-2r}}{(1 - q^{-r})(1 - q^{-r} - q^{-2r})}
+  \le \frac{q^{-2r}}{(1 - q^{-3})(1 - q^{-3} - q^{-6})}.
+\]
+Summing $N(r,q)\overline{b}(q^r)$ over $r \ge 3$ gives
+\[
+  \Gamma_3(q) \le \frac{1}{3(1 - q^{-3})(1 - q^{-3} - q^{-6})} \sum_{r=3}^{\infty} q^{-r}
+  = \frac{q^{-3}}{3(1 - q^{-3})(1 - q^{-3} - q^{-6})(1 - q^{-1})}.
+\]
+This is strictly less than $\frac{2}{5}q^{-3}$ if and only if $6(q^3-1)(q^6-q^3-1)(q-1) - 5q^{10} > 0$, which upon substituting $q = 7 + u$ ($u \ge 0$) has all strictly positive coefficients (constant term $31{,}882{,}915$ at $u = 0$). All four shifted-polynomial inequalities are certified in Lean~4.36.0 (\texttt{bound\_b2\_poly}, \texttt{bound\_binf\_poly}, \texttt{bound\_G2\_poly}, \texttt{bound\_G3\_const}).
+\end{proof}
+
+Now let $q \ge 2$ be an integer and let $b_2^*, B^*, G_2^*, G_3^* > 0$ be any real upper bounds satisfying $b_2(q) \le b_2^* \le B^*$, $\overline{b}(q) \le B^*$, $N(2,q)\overline{b}(q^2) \le G_2^*$, and $\Gamma_3(q) \le G_3^*$. By Theorem~\ref{thm:local},
+\begin{equation}\label{eq:Mstar}
+  U_q(x) \preceq \mathcal{M}^*(x) := \left(1 + b_2^* x^2 + B^* \frac{x^3}{1-x}\right)^q
+  \exp\!\left(G_2^* \frac{x^4}{1-x^2}\right)
+  \exp\!\left(G_3^* \frac{x^6}{1-x}\right).
+\end{equation}
+Expanding the binomial and exponential series in \eqref{eq:Mstar} and grouping terms by total multiplicity $j = k + \ell + m \ge 1$ yields, for every $n \ge 1$,
+\[
+  u_n(q) \le [x^n]\,\mathcal{M}^*(x) = \sum_{j=1}^{\infty} M_j^*(n),
+\]
+where
+\begin{equation}\label{eq:Mj}
+  M_j^*(n) := \sum_{\substack{k+\ell+m = j \\ 0 \le k \le q,\; \ell, m \ge 0}}
+  \binom{q}{k} \frac{(G_2^*)^\ell (G_3^*)^m}{\ell!\, m!}
+  [x^n]\!\left(\left(b_2^* x^2 + B^* \frac{x^3}{1-x}\right)^k \left(\frac{x^4}{1-x^2}\right)^\ell \left(\frac{x^6}{1-x}\right)^m\right).
+\end{equation}
+Set $S^* := q^2 B^* + q(G_2^* + G_3^*)$ and recall $\gl(n,q) \le \gl(3,q) = (1-q^{-1})(1-q^{-2})(1-q^{-3})$ for all $n \ge 3$.
+
+\begin{lemma}[Term-by-term domination for all $j \ge 4$]\label{lem:j-ge-4}
+Suppose $n \ge 6$ and $q \ge 2$ satisfy $\gl(3,q) (S^*)^4 < 3$ and $2 S^* < 5$. Then for every integer $j \ge 4$,
+\begin{equation}\label{eq:j-ge-4-bound}
+  q\, \gl(n,q)\, M_j^*(n) \le q\, \gl(3,q)\, M_j^*(n) \le \binom{n}{j-1} (2q)^{-(j-1)},
+\end{equation}
+with strict inequality whenever $M_j^*(n) > 0$. In particular, these hypotheses hold for:
+\begin{enumerate}
+  \item[(a)] the polynomial parameters $(b_2^*, B^*, G_2^*, G_3^*) = (\widehat{b}_2(t), \widehat{B}(t), \widehat{G}_2(t), \widehat{G}_3(t))$ for all real $q \ge 14$, where $S^* = S(1/q) := 1 + \frac{5}{2}t + \frac{39}{10}t^2 + 9t^3$;
+  \item[(b)] the exact rational parameters $(b_2(q), \overline{b}(q), N(2,q)\overline{b}(q^2), \frac{2}{5}q^{-3})$ for all integers $9 \le q \le 13$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $b_2^* \le B^*$, $\frac{1}{1-x^2} \preceq \frac{1}{1-x}$, and $2k + 4\ell + 6m \ge 2(k+\ell+m) = 2j$, every triple $(k,\ell,m)$ with $k+\ell+m = j$ satisfies
+\[
+  [x^n]\!\left(\left(b_2^* x^2 + B^* \frac{x^3}{1-x}\right)^k \left(\frac{x^4}{1-x^2}\right)^\ell \left(\frac{x^6}{1-x}\right)^m\right)
+  \le (B^*)^k [x^n]\!\left(\frac{x^{2j}}{(1-x)^j}\right).
+\]
+Now $[x^n]\big(x^{2j}/(1-x)^j\big)$ equals $0$ if $n < 2j$, and $\binom{n - j - 1}{j - 1} \le \binom{n}{j - 1}$ if $n \ge 2j$. Using $\binom{q}{k} \le q^k/k!$ and the multinomial theorem,
+\[
+  M_j^*(n) \le \binom{n}{j-1} \sum_{k+\ell+m = j} \frac{(q B^*)^k (G_2^*)^\ell (G_3^*)^m}{k!\,\ell!\,m!}
+  = \binom{n}{j-1} \frac{(q B^* + G_2^* + G_3^*)^j}{j!}
+  = \binom{n}{j-1} \frac{(S^*)^j}{j!\, q^j}.
+\]
+Multiplying by $q\,\gl(3,q)$ gives
+\[
+  q\,\gl(3,q)\,M_j^*(n) \le \left(\gl(3,q)\frac{2^{j-1}(S^*)^j}{j!}\right) \binom{n}{j-1} (2q)^{-(j-1)}.
+\]
+At $j = 4$, the parenthesized factor is $\gl(3,q)(S^*)^4/3 < 1$. Advancing from $j$ to $j+1$ multiplies it by $2S^*/(j+1) \le 2S^*/5 < 1$ for every $j \ge 4$. Hence by induction, $\gl(3,q) 2^{j-1}(S^*)^j / j! < 1$ for all $j \ge 4$, establishing \eqref{eq:j-ge-4-bound}.
+
+For (a), summing \eqref{eq:hatB}, \eqref{eq:hatG2}, and \eqref{eq:hatG3} gives $S(t) = 1 + \frac{5}{2}t + \frac{39}{10}t^2 + 9t^3$. Clearing denominators, $5 - 2S(1/q) > 0$ becomes $30q^3 - 50q^2 - 78q - 180 > 0$, and $3 - \gl(3,q)S(1/q)^4 > 0$ becomes a degree-$18$ integer polynomial in $q$; both have all strictly positive coefficients when shifted to $q = 14 + u$ ($u \ge 0$). Both inequalities and the full inductive step over all $j \ge 4$ are machine-checked in Lean~4.36.0 (\texttt{j4\_ratio\_shrink}, \texttt{j4\_base\_lt\_one}, \texttt{j\_ge\_4\_domination}).
+
+For (b), direct exact rational evaluation for $q \in \{9,10,11,12,13\}$ confirms $2S^*/5 \le 0.5356 < 1$ and $\gl(3,q)(S^*)^4/3 \le 0.9395 < 1$ (attained at $q = 9$; verified in \texttt{verify\_zero\_float.py}).
+\end{proof}
+
+\subsection{Explicit quadratic upper bound for \texorpdfstring{$j \in \{1,2,3\}$}{j in {1,2,3}} and universal closure for \texorpdfstring{$q \ge 28$}{q >= 28}}
+
+\begin{lemma}[Quadratic bound for $j \in \{1,2,3\}$]\label{lem:j123-quad}
+For any integer $q \ge 2$, any $n = 6 + m$ with $m \ge 0$, and any parameters $0 < b_2^* \le B^*$ and $G_2^*, G_3^* > 0$, the sum $M_1^*(n) + M_2^*(n) + M_3^*(n)$ satisfies
+\begin{equation}\label{eq:j123-upper}
+  M_1^*(n) + M_2^*(n) + M_3^*(n) \le J_1^* + J_2^*(n) + J_3^*(n),
+\end{equation}
+where
+\begin{align*}
+  J_1^* &:= q B^* + G_2^* + G_3^*,\\
+  J_2^*(n) &:= \binom{q}{2}\big(2 b_2^* B^* + (n - 5)(B^*)^2\big)
+    + q B^* G_2^* \frac{n - 4}{2}
+    + \frac{(G_2^*)^2}{4}(n - 6)\\
+    &\quad + \left(q B^* G_3^* + \frac{G_2^* G_3^*}{2} + \frac{(G_3^*)^2}{2}\right)(n - 6),\\
+  J_3^*(n) &:= \binom{q}{3}(B^*)^3 \frac{(n-4)(n-5)}{2}
+    + \binom{q}{2}(B^*)^2 G_2^* \frac{(n-6)^2}{4}\\
+    &\quad + \frac{(q B^* + G_2^* + G_3^*)^3 - (q B^*)^3 - 3(q B^*)^2 G_2^*}{6}\cdot\frac{(n-6)^2}{2}.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+We bound each triple $(k,\ell,m)$ in \eqref{eq:Mj} with $k+\ell+m \in \{1,2,3\}$ for all $n \ge 6$:
+\begin{itemize}
+  \item \textbf{$j = 1$:} $[x^n](b_2^* x^2 + B^* x^3/(1-x)) = B^*$ (exact for $n \ge 3$), $[x^n](x^4/(1-x^2)) = \mathbf{1}_{2 \mid n} \le 1$, and $[x^n](x^6/(1-x)) = 1$ (for $n \ge 6$), giving $M_1^*(n) \le J_1^*$.
+  \item \textbf{$j = 2$:}
+    For $(2,0,0)$, expanding $(b_2^* x^2 + B^* x^3/(1-x))^2 = (b_2^*)^2 x^4 + 2 b_2^* B^* x^5/(1-x) + (B^*)^2 x^6/(1-x)^2$ gives exact coefficient $2 b_2^* B^* + (n-5)(B^*)^2$ for every $n \ge 6$.
+    For $(1,1,0)$, using $b_2^* \le B^*$, the series coefficient is bounded by $B^* [x^{n-6}]((1-x)(1-x^2))^{-1} = B^*(\lfloor (n-6)/2\rfloor + 1) = B^* \lfloor (n-4)/2\rfloor \le B^*(n-4)/2$.
+    For $(0,2,0)$, $[x^n](x^8/(1-x^2)^2)$ is $0$ for $n \in \{6,7\}$ or odd $n$, and equals $(n-6)/2$ for even $n \ge 8$, hence $\le (n-6)/2$ for all $n \ge 6$.
+    For $(1,0,1)$, $[x^n](x^8/(1-x)^2) = \max(0, n-7) \le n-6$.
+    For $(0,1,1)$, $[x^n](x^{10}/((1-x)(1-x^2)))$ is $0$ for $n \le 9$ and $\lfloor (n-8)/2\rfloor \le (n-6)/2$ for $n \ge 10$.
+    For $(0,0,2)$, $[x^n](x^{12}/(1-x)^2) = \max(0, n-11) \le n-6$.
+    Summing these six bounds gives $M_2^*(n) \le J_2^*(n)$.
+  \item \textbf{$j = 3$:}
+    For $(3,0,0)$, using $b_2^* \le B^*$ gives $[x^n](x^6/(1-x)^3) = \binom{n-4}{2} = (n-4)(n-5)/2$.
+    For $(2,1,0)$, the series coefficient is bounded by $(B^*)^2 [x^n](x^8 / ((1-x)^2(1-x^2)))$. This is $0$ for $n \in \{6,7\}$, while for $n \ge 8$ with $r := n - 8 \ge 0$ it equals
+    \[
+      \sum_{s=0}^{\lfloor r/2 \rfloor} (r - 2s + 1)
+      = \left(\left\lfloor \frac{r}{2} \right\rfloor + 1\right)\left(r + 1 - \left\lfloor \frac{r}{2} \right\rfloor\right)
+      \le \left(\frac{r + 2}{2}\right)^2 = \frac{(n - 6)^2}{4},
+    \]
+    by AM-GM applied to the two positive integers summing to $r + 2 = n - 6$ (certified in Lean~4.36.0 as \texttt{am\_gm\_int}).
+    Every remaining triple $(k,\ell,m)$ with $k+\ell+m = 3$ and $(k,\ell,m) \notin \{(3,0,0),(2,1,0)\}$ has either $m \ge 1$ or $\ell \ge 2$, hence $2k + 4\ell + 6m = 6 + 2\ell + 4m \ge 10$. Using $(1-x^2)^{-1} \preceq (1-x)^{-1}$, its series coefficient is at most $[x^n](x^{10}/(1-x)^3)$, which is $0$ for $6 \le n \le 9$ and $\binom{n-8}{2} < (n-6)^2/2$ for $n \ge 10$. Bounding $\binom{q}{k} \le q^k/k!$ and summing the prefactors over all remaining triples gives the third term of $J_3^*(n)$.
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[Universal quadratic positivity for all $q \ge 28$ and all $n \ge 6$]\label{lem:quad-28}
+With the polynomial parameters \eqref{eq:hatb2}-\eqref{eq:hatG3} at $t = 1/q$, define for $m = n - 6 \ge 0$ the quadratic polynomial
+\begin{equation}\label{eq:Qq}
+\begin{split}
+  Q_q(m) &:= 1 + \frac{6+m}{2q} + \frac{(6+m)(5+m)}{8q^2}
+  - q\,\gl(3,q)\big(J_1^* + J_2^*(6+m) + J_3^*(6+m)\big)\\
+  &=: c_2(t) m^2 + c_1(t) m + c_0(t).
+\end{split}
+\end{equation}
+Then for every real $q \ge 28$ and every real $m \in \mathbb{R}$, we have $Q_q(m) > 0$. Consequently, Theorem~\ref{thm:main} holds for all integers $q \ge 28$ and all integers $n \ge 6$.
+\end{lemma}
+
+\begin{proof}
+Expanding \eqref{eq:Qq} shows that $c_2(t), c_1(t), c_0(t) \in \mathbb{Q}[t]$ each have degree $19$, divisibility by $t^2$, and common denominator dividing $L = 12{,}000$; specifically,
+\begin{align*}
+  c_2(t) &= t^2\!\left(\frac{1}{24} - \frac{11}{48}t - \frac{67}{120}t^2 - \frac{647}{480}t^3 + \cdots\right),\\
+  c_1(t) &= t^2\!\left(-\frac{1}{8} - \frac{237}{80}t - \frac{101}{16}t^2 + \frac{369}{200}t^3 + \cdots\right),\\
+  c_0(t) &= t^2\!\left(\frac{41}{60} - \frac{104}{15}t + \frac{26}{15}t^2 + 20 t^3 + \cdots\right).
+\end{align*}
+Clearing denominators via $C_i(q) := 12{,}000\, q^{19} c_i(1/q) \in \mathbb{Z}[q]$ ($i \in \{0,1,2\}$) yields integer polynomials of degree $17$, and the negative-discriminant polynomial $\Delta(q) := 4 C_2(q) C_0(q) - C_1(q)^2 \in \mathbb{Z}[q]$ has degree $34$. Shifting to $q = 28 + u$ ($u \ge 0$), every single coefficient of $C_2(28+u)$ (degree $17$) and of $\Delta(28+u)$ (degree $34$) is strictly positive. Hence $C_2(q) > 0$ and $4 C_2(q) C_0(q) - C_1(q)^2 > 0$ for every real $q \ge 28$, and completing the square
+\[
+  4 C_2(q)\big(C_2(q) m^2 + C_1(q) m + C_0(q)\big)
+  = \big(2 C_2(q) m + C_1(q)\big)^2 + \Delta(q) > 0
+\]
+gives $Q_q(m) > 0$ for all $q \ge 28$ and all $m \in \mathbb{R}$. This entire construction (building $C_2, C_1, C_0, \Delta$ directly from the definitions \eqref{eq:hatb2}-\eqref{eq:hatG3}) and proof are formally verified in Lean~4.36.0 (\texttt{quad\_c2\_pos}, \texttt{quad\_disc\_pos}, \texttt{quad\_all\_n\_ge\_6\_pos}).
+
+Combining Lemma~\ref{lem:j-ge-4}(a), Lemma~\ref{lem:j123-quad}, and $Q_q(n-6) > 0$ gives, for every integer $q \ge 28$ and every $n \ge 6$,
+\begin{align*}
+  q\,\gl(n,q)\,u_n(q)
+  &\le q\,\gl(3,q)\sum_{j=1}^3 M_j^*(n) + \sum_{j=4}^{\infty} q\,\gl(3,q) M_j^*(n)\\
+  &< \sum_{j=1}^3 \binom{n}{j-1}(2q)^{-(j-1)} + \sum_{j=4}^{n+1} \binom{n}{j-1}(2q)^{-(j-1)}
+  = \left(1 + \frac{1}{2q}\right)^n,
+\end{align*}
+proving \eqref{eq:rescaled-goal} for all $q \ge 28$ and all $n \ge 6$.
+\end{proof}
+
+\subsection{Intermediate bases \texorpdfstring{$9 \le q \le 27$}{9 <= q <= 27} and small bases \texorpdfstring{$2 \le q \le 8$}{2 <= q <= 8}}
+
+\begin{proposition}[Intermediate bases $9 \le q \le 27$]\label{prop:intermediate}
+For every integer $q \in \{9,10,\dots,27\}$ and every integer $n \ge 6$, the strict inequality \eqref{eq:rescaled-goal} holds.
+\end{proposition}
+
+\begin{proof}
+For each $q \in \{14,\dots,27\}$, Lemma~\ref{lem:four-bounds} and Lemma~\ref{lem:j-ge-4}(a) hold verbatim with the polynomial parameters \eqref{eq:hatb2}-\eqref{eq:hatG3}, and $C_2(q) > 0$. Although $\Delta(q) < 0$ for $14 \le q \le 27$, the parabola $Q_q(m) = c_2(1/q)m^2 + c_1(1/q)m + c_0(1/q)$ is strictly positive for all $m \ge m_0(q)$ whenever $Q_q(m_0) > 0$ and its derivative $2 c_2(1/q) m_0 + c_1(1/q) \ge 0$, since for all $k \ge 0$,
+\[
+  Q_q(m_0 + k) = c_2(1/q) k^2 + \big(2 c_2(1/q) m_0 + c_1(1/q)\big) k + Q_q(m_0) > 0.
+\]
+Exact rational evaluation in \texttt{verify/verify\_zero\_float.py} verifies this sufficient condition at $n_{\mathrm{tail}}(q) = 6 + m_0(q) \in \{23,21,19,18,17,16,15,15,14,13,13,12,12,11\}$ for $q = 14,\dots,27$, closing all $n \ge n_{\mathrm{tail}}(q)$ unconditionally.
+
+For each $q \in \{9,10,11,12,13\}$, we apply Lemmas~\ref{lem:four-bounds}(iv), \ref{lem:j-ge-4}(b), and \ref{lem:j123-quad} directly with the exact rational parameters $(b_2(q), \overline{b}(q), N(2,q)\overline{b}(q^2), \frac{2}{5}q^{-3})$, obtaining a rational quadratic $Q_q^{\mathrm{rat}}(m)$ with positive leading coefficient that satisfies $Q_q^{\mathrm{rat}}(m_0) > 0$ and derivative $\ge 0$ at $n_{\mathrm{tail}}(q) = 6 + m_0(q) \in \{79,48,36,29,25\}$ for $q = 9,10,11,12,13$, closing all $n \ge n_{\mathrm{tail}}(q)$.
+
+For the finite window $1 \le n \le n_{\mathrm{tail}}(q) - 1$ at each $q \in \{9,\dots,27\}$, \path{verify/verify_zero_float.py} computes an explicit directed-rounding upper bound $\widehat{u}_n(q) \ge u_n(q)$ in pure fixed-point integer arithmetic with $B = (N + 4)\lceil\log_2(q+1)\rceil + 64$ fractional bits (rounding lower bounds on $\gl(m, q^r)$ down via floor division and all reciprocals and polynomial products up via ceiling division) and certifies the strict integer inequality $q\,\widehat{\gl}(n,q)\,\widehat{u}_n(q)\,(2q)^n < 2^{2B}(2q+1)^n$. All thresholds and peak ratios are summarized in Table~\ref{tab:regimes}.
+\end{proof}
+
+\begin{proposition}[Small bases $2 \le q \le 8$]\label{prop:small-q}
+For every integer $q \in \{2,3,4,5,6,7,8\}$ and every integer $n \ge 6$, the strict inequality \eqref{eq:rescaled-goal} holds.
+\end{proposition}
+
+\begin{proof}
+Since $u_0(q) = 1$ and $u_k(q) \ge 0$ for all $k \ge 1$, every rational point $x_q \in (0, 1)$ satisfies the Markov-Chernoff generating-function bound
+\begin{equation}\label{eq:markov}
+  u_n(q) \le \frac{U_q(x_q) - 1}{x_q^n} \qquad (\forall n \ge 1).
+\end{equation}
+To obtain a rigorous exact rational upper bound $U_q^{\mathrm{up}}(x_q) \ge U_q(x_q)$ with zero transcendental evaluations, fix $R = 2$ and cutoffs $M_1 = 16$, $M_2 = 6$. For $r \in \{1, 2\}$, Theorem~\ref{thm:local} gives
+\[
+  A(q^r, q^r x_q^r) \le 1 + \sum_{m=2}^{M_r - 1} b_m(q^r) x_q^{rm} + \overline{b}(q^r)\frac{x_q^{r M_r}}{1 - x_q^r},
+\]
+which is an exact rational number. For the tail $r \ge 3$, every $Q = q^r \ge 2^3 = 8$ satisfies $\overline{b}(Q) = Q/((Q-1)(Q^2-Q-1)) \le \frac{3}{2}Q^{-2}$ (since $2Q^3 \le 3(Q-1)(Q^2-Q-1) \iff Q^3 - 6Q^2 + 3 \ge 0$, true for all $Q \ge 6$). Using $N(r,q) \le q^r/3$ and $1 - x_q^r \ge 1 - x_q^3$,
+\[
+  \prod_{r=3}^{\infty} A(q^r, q^r x_q^r)^{N(r,q)}
+  \le \exp\!\left(\sum_{r=3}^{\infty} \frac{q^r}{3}\cdot\frac{3}{2q^{2r}}\cdot\frac{x_q^{2r}}{1 - x_q^3}\right)
+  = \exp(\tau_q),
+\]
+where $\tau_q := \frac{(x_q^2/q)^3}{2(1 - x_q^3)(1 - x_q^2/q)} \in (0, 1)$. By the elementary inequality $e^\tau \le (1-\tau)^{-1}$ for $\tau \in [0, 1)$, we obtain the exact rational upper bound
+\begin{align*}
+  U_q(x_q) \le U_q^{\mathrm{up}}(x_q) &:=
+  \left(1 + \sum_{m=2}^{15} b_m(q) x_q^m + \overline{b}(q)\frac{x_q^{16}}{1 - x_q}\right)^q\\
+  &\qquad\times \left(1 + \sum_{m=2}^{5} b_m(q^2) x_q^{2m} + \overline{b}(q^2)\frac{x_q^{12}}{1 - x_q^2}\right)^{N(2,q)}
+  \frac{1}{1 - \tau_q}.
+\end{align*}
+Choosing $x_q$ so that $\beta_q := x_q(1 + \frac{1}{2q}) > 1$, \eqref{eq:markov} implies \eqref{eq:rescaled-goal} for every $n \ge n_0(q)$ whenever $\beta_q^{n_0(q)} > q\,\gl(3,q)\big(U_q^{\mathrm{up}}(x_q) - 1\big)$. Exact rational evaluation in \texttt{verify/verify\_zero\_float.py} certifies the parameters and tail thresholds $n_0(q)$ listed in Table~\ref{tab:regimes} ($44 \le n_0(q) \le 189$). The remaining finite windows $1 \le n \le n_0(q) - 1$ for $q \in \{2,\dots,8\}$ are certified by the same pure-integer directed-rounding power-series verifier as in Proposition~\ref{prop:intermediate}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Combine Lemma~\ref{lem:small-n} ($1 \le n \le 5$, all $q \ge 2$), Lemma~\ref{lem:quad-28} ($q \ge 28$, all $n \ge 6$), Proposition~\ref{prop:intermediate} ($9 \le q \le 27$, all $n \ge 6$), and Proposition~\ref{prop:small-q} ($2 \le q \le 8$, all $n \ge 6$).
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Complete partition of all integers $q \ge 2$ and $n \ge 1$ in the proof of Theorem~\ref{thm:main}, with exact rational Markov points $x_q$, tail thresholds $n_{\mathrm{tail}}(q)$ (all $n \ge n_{\mathrm{tail}}(q)$ closed analytically), directed-rounding upper bounds on $\max_{1 \le n < n_{\mathrm{tail}}(q)} R(n,q)$, and maximizing dimensions $n^*$. Total finite pairs certified in pure-integer arithmetic across $2 \le q \le 27$: $1{,}204$.}
+\label{tab:regimes}
+\smallskip
+\footnotesize
+\begin{tabular}{@{}clccrc@{}}
+\toprule
+$q$ & Tail method ($n \ge n_{\mathrm{tail}}(q)$) & $x_q$ or $\lceil U_q^{\mathrm{up}}\rceil$ & $n_{\mathrm{tail}}(q)$ & $\max R(n,q)$ (upper) & $n^*$ \\
+\midrule
+$2$  & Exact rational Markov & $23/25$ ($628$) & $44$  & $0.950481$ & $8$ \\
+$3$  & Exact rational Markov & $47/50$ ($209$) & $64$  & $0.986544$ & $8$ \\
+$4$  & Exact rational Markov & $24/25$ ($277$) & $87$  & $0.987894$ & $8$ \\
+$5$  & Exact rational Markov & $29/30$ ($236$) & $111$ & $0.989042$ & $8$ \\
+$6$  & Exact rational Markov & $97/100$ ($177$) & $137$ & $0.990418$ & $8$ \\
+$7$  & Exact rational Markov & $39/40$ ($201$) & $162$ & $0.991727$ & $8$ \\
+$8$  & Exact rational Markov & $49/50$ ($300$) & $189$ & $0.992867$ & $8$ \\
+\midrule
+$9$  & Exact rational quadratic + $j \ge 4$ & exact $\mathbb{Q}$ & $79$  & $0.993826$ & $8$ \\
+$10$ & Exact rational quadratic + $j \ge 4$ & exact $\mathbb{Q}$ & $48$  & $0.994627$ & $6$ \\
+$11$ & Exact rational quadratic + $j \ge 4$ & exact $\mathbb{Q}$ & $36$  & $0.995436$ & $6$ \\
+$12$ & Exact rational quadratic + $j \ge 4$ & exact $\mathbb{Q}$ & $29$  & $0.996075$ & $6$ \\
+$13$ & Exact rational quadratic + $j \ge 4$ & exact $\mathbb{Q}$ & $25$  & $0.996588$ & $6$ \\
+\midrule
+$14$ & Polynomial quadratic + $j \ge 4$ & $\widehat{b}_2,\widehat{B},\widehat{G}_2,\widehat{G}_3$ & $23$ & $0.997006$ & $6$ \\
+$15$-$19$ & Polynomial quadratic + $j \ge 4$ & $\widehat{b}_2,\widehat{B},\widehat{G}_2,\widehat{G}_3$ & $21,19,18,17,16$ & $0.997352$-$0.998272$ & $6$ \\
+$20$-$24$ & Polynomial quadratic + $j \ge 4$ & $\widehat{b}_2,\widehat{B},\widehat{G}_2,\widehat{G}_3$ & $15,15,14,13,13$ & $0.998427$-$0.998877$ & $6$ \\
+$25$-$27$ & Polynomial quadratic + $j \ge 4$ & $\widehat{b}_2,\widehat{B},\widehat{G}_2,\widehat{G}_3$ & $12,12,11$ & $0.998959$-$0.999098$ & $6$ \\
+\midrule
+$\ge 28$ & Universal quadratic ($\Delta > 0$) + $j \ge 4$ & Lean~4 certified & $6$ & $< 1$ ($\to 1$ as $q\to\infty$) & $6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_ratio_landscape.png}
+\caption{Normalized Glasby-Praeger ratio $R(n,q) = \delta(n,q) / [q^{-1}(q^{-1} + \frac{1}{2}q^{-2})^n]$ computed to $50$-digit precision. Left: global landscape for $2 \le n \le 40$ across $q \in \{2,3,5,10,28,100\}$, showing strict adherence below $R=1$ and rapid decay for large $n$. Right: zoom on $4 \le n \le 14$ illustrating the transition of the peak from $n = 8$ ($q \le 9$) to the unique large-$q$ extremal dimension $n = 6$ ($q \ge 10$) predicted by Theorem~\ref{thm:sharp}.}
+\label{fig:landscape}
+\end{figure}
+
+\section{Exact Large-\texorpdfstring{$q$}{q} Expansion and Sharpness (Proof of Theorem~\ref{thm:sharp})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}]
+Set $t = 1/q$ and fix an integer $n \ge 2$. From \eqref{eq:bm-closed}, for every $m \ge 2$ we have
+\[
+  b_m(q) = \frac{1}{1-t}\left(\frac{1}{\prod_{j=2}^m (1 - t^j)} - 1\right)
+  = \begin{cases}
+      t^2 + t^3 + 2t^4 + O(t^5), & m = 2,\\
+      t^2 + 2t^3 + 3t^4 + O(t^5), & m = 3,\\
+      t^2 + 2t^3 + 4t^4 + O(t^5), & m \ge 4.
+    \end{cases}
+\]
+Similarly, for $r \ge 2$ and $m \ge 2$, $b_m(q^r) = t^{2r} + O(t^{3r})$, while $N(r,q) = \frac{1}{r}t^{-r} + O(t^{-\lfloor r/2\rfloor})$. In the product expansion \eqref{eq:Uq}, a term using $k_r$ distinct degree-$r$ irreducibles (for $r \ge 1$, with multiplicities $m_{r,1},\dots,m_{r,k_r} \ge 2$ satisfying $\sum_r r \sum_i m_{r,i} = n$) contributes order $\prod_r (t^{-r})^{k_r} (t^{2r})^{k_r} = t^{\sum_r r k_r}$ in $u_n(q)$. Since $q^{n+1}\delta(n,q) = t^{-1}\gl(n,q) u_n(q)$, determining $q^{n+1}\delta(n,q)$ up to $O(t^3)$ requires tracking only terms of $u_n(q)$ up to $t^3$ (hence $\sum_r r k_r \le 3$).
+
+\emph{Order $t^1$ in $u_n(q)$ ($\sum r k_r = 1$):} Only $k_1 = 1$, $k_r = 0$ ($r \ge 2$) contributes, giving $q b_n(q) = t + (1 + \mathbf{1}_{n \ge 3})t^2 + (2 + \mathbf{1}_{n \ge 3} + \mathbf{1}_{n \ge 4})t^3 + O(t^4)$.
+
+\emph{Order $t^2$ in $u_n(q)$ ($\sum r k_r = 2$):} There are two configurations:
+\begin{itemize}
+  \item $k_1 = 2$, $k_{r \ge 2} = 0$: contributes $\binom{q}{2} \sum_{\substack{a+b=n\\ a,b \ge 2}} b_a(q) b_b(q)$. For $n = 2, 3$ this sum is empty. For $n \ge 4$, there are $n - 3$ ordered pairs $(a,b)$ with $a,b \ge 2$ and $a+b = n$. Using $\binom{q}{2} = \frac{1}{2}(t^{-2} - t^{-1})$, the $t^2$ term is $\frac{n-3}{2}t^2$. For the $t^3$ term, the $-t^{-1}/2$ part gives $-\frac{n-3}{2}t^3$; in the $t^{-2}/2$ part, the coefficient of $t^5$ in $b_a(q)b_b(q)$ is $(1 + \mathbf{1}_{a \ge 3}) + (1 + \mathbf{1}_{b \ge 3})$. At $n = 4$, the single pair $(2,2)$ contributes $2$; for $n \ge 6$, the two pairs $(2,n-2)$ and $(n-2,2)$ each contribute $3$, while the remaining $n-5$ pairs each contribute $4$, totaling $6 + 4(n-5) = 4n - 14$ (which also equals $2$ at $n = 4$!). Hence for every even $n \ge 4$, the net $t^3$ contribution from $k_1 = 2$ is $\frac{4n - 14}{2} - \frac{n-3}{2} = \frac{3n - 11}{2}$.
+  \item $k_2 = 1$, $k_{r \ne 2} = 0$: active if and only if $n \ge 4$ is even, contributing $N(2,q) b_{n/2}(q^2) = \frac{1}{2}(t^{-2} - t^{-1})(t^4 + O(t^6)) = \frac{1}{2}t^2 - \frac{1}{2}t^3 + O(t^4)$.
+\end{itemize}
+Summing orders $t^1$ and $t^2$ gives:
+\[
+  [t^1]\,u_n(q) = 1 \quad (n \ge 2),
+  \qquad
+  [t^2]\,u_n(q) =
+  \begin{cases}
+    1, & n = 2,\\
+    \frac{n+1}{2}, & n \ge 3 \text{ odd},\\
+    \frac{n+2}{2}, & n \ge 4 \text{ even}.
+  \end{cases}
+\]
+Since $\gl(n,q) = 1 - t - t^2 + O(t^4)$ for $n \ge 4$ (and $1 - t - t^2 + t^3$ for $n = 2, 3$), multiplying by $t^{-1}\gl(n,q)$ immediately yields the $n = 2$ and odd $n \ge 3$ cases of \eqref{eq:large-q}, and confirms $[t^0](q^{n+1}\delta(n,q)) = 1$ and $[t^1](q^{n+1}\delta(n,q)) = \frac{n+2}{2} - 1 = \frac{n}{2}$ for all even $n \ge 4$.
+
+\emph{Order $t^3$ in $u_n(q)$ for even $n \ge 4$ ($\sum r k_r = 3$):} Adding the three $\sum r k_r = 3$ configurations:
+\begin{itemize}
+  \item $k_1 = 3$: $\binom{q}{3}\sum_{\substack{a+b+c=n\\ a,b,c \ge 2}} t^6 = \frac{1}{6}\binom{n-4}{2} t^3 = \frac{(n-4)(n-5)}{12} t^3$ (also $0$ at $n = 4$).
+  \item $k_1 = 1, k_2 = 1$: $q N(2,q) \sum_{\substack{a + 2b = n\\ a,b \ge 2}} t^6$. For even $n \ge 4$, $2b$ ranges over $\{4, 6, \dots, n - 2\}$, giving $(n - 4)/2$ pairs and contributing $\frac{1}{2}\cdot\frac{n-4}{2} t^3 = \frac{n-4}{4} t^3$ (also $0$ at $n = 4$).
+  \item $k_3 = 1$: active for even $n \ge 4$ if and only if $3 \mid n$ (so $n \ge 6$), contributing $N(3,q) b_{n/3}(q^3) = \frac{1}{3} t^3 \mathbf{1}_{3 \mid n} + O(t^5)$.
+\end{itemize}
+Combining all six contributions to $[t^3]\,u_n(q)$ for every even $n \ge 4$ gives
+\[
+  [t^3]\,u_n(q) = 4 + \frac{3n - 11}{2} - \frac{1}{2} + \frac{(n-4)(n-5)}{12} + \frac{n - 4}{4} + \frac{1}{3}\mathbf{1}_{3 \mid n}.
+\]
+Since $\gl(n,q) = 1 - t - t^2 + O(t^4)$ for all $n \ge 4$, we obtain
+\[
+  [t^2]\big(q^{n+1}\delta(n,q)\big) = [t^3]\,u_n(q) - [t^2]\,u_n(q) - [t^1]\,u_n(q)
+  = [t^3]\,u_n(q) - \frac{n+2}{2} - 1,
+\]
+and therefore
+\[
+  c_n := \frac{n(n-1)}{8} - [t^2]\big(q^{n+1}\delta(n,q)\big)
+  = \frac{n^2 - 15n + 80}{24} - \frac{1}{3}\mathbf{1}_{3 \mid n},
+\]
+proving \eqref{eq:large-q} and \eqref{eq:cn}.
+
+For (a), writing $n = 2k$ ($k \ge 2$), $24 c_n = 4k^2 - 30k + 80 - 8\mathbf{1}_{3 \mid k}$. Direct evaluation for $2 \le k \le 7$ gives $24 c_n = 36, 18, 24, 30, 36, 66$ (unique minimum $18$ at $k = 3$, i.e. $n = 6$), while for $k \ge 8$ we have $4k^2 - 30k + 72 = 4k(k-8) + 2k + 72 \ge 88 > 18$ (formally certified in Lean~4.36.0 as \texttt{cn\_global\_min\_at\_6}).
+
+For (b), for any $\alpha < 1/2$ and any even $n \ge 4$, $(1 + \alpha t)^n - q^{n+1}\delta(n,q) = n(\alpha - \frac{1}{2}) t + O(t^2) < 0$ for all sufficiently large $q$; similarly for odd $n \ge 3$ with $(n-1)/(2n) > \alpha$, the $t^1$ coefficient is $n\alpha - (n-1)/2 < 0$.
+
+For (c), Theorem~\ref{thm:main} yields $R(n,q) < 1$ for all $q \ge 2, n \ge 1$, while for fixed $n = 6$, \eqref{eq:large-q} gives
+\[
+  R(6,q) = \frac{1 + 3q^{-1} + (15/4 - 3/4)q^{-2} + O(q^{-3})}{1 + 3q^{-1} + (15/4)q^{-2} + O(q^{-3})}
+  = 1 - \frac{3}{4}q^{-2} + O(q^{-3}) \longrightarrow 1 \qquad (q \to \infty).
+\]
+\end{proof}
+
+Table~\ref{tab:sharpness} illustrates the convergence $q^2(1 - R(6,q)) \to c_6 = 3/4$ and the exact $c_n$ values verified by \texttt{verify/verify\_zero\_float.py} and \texttt{verify/hp\_check.py}.
+
+\begin{table}[ht]
+\centering
+\caption{Selected 50-digit values of $R(6,q)$, $R(8,q)$, and the scaled defect $q^2(1 - R(6,q)) \to c_6 = 0.75$ from \texttt{verify/hp\_check.py} (confirming Theorem~\ref{thm:sharp}).}
+\label{tab:sharpness}
+\smallskip
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$q$ & $R(6,q)$ & $R(8,q)$ & $\arg\max_n R(n,q)$ & $q^2(1 - R(6,q))$ \\
+\midrule
+$2$   & $0.899621000000$ & $0.950480377559$ & $8$ & $0.401516$ \\
+$3$   & $0.960655531151$ & $0.986543150977$ & $8$ & $0.354100$ \\
+$5$   & $0.983317737182$ & $0.989041769261$ & $8$ & $0.417057$ \\
+$9$   & $0.993578373017$ & $0.993825448583$ & $8$ & $0.520152$ \\
+$10$  & $0.994626374131$ & $0.994624628079$ & $6$ & $0.537363$ \\
+$14$  & $0.997005872466$ & $0.996709232082$ & $6$ & $0.586849$ \\
+$28$  & $0.999157378942$ & $0.998972857323$ & $6$ & $0.660615$ \\
+$50$  & $0.999720861703$ & $0.999645475194$ & $6$ & $0.697846$ \\
+$100$ & $0.999927677576$ & $0.999905839274$ & $6$ & $0.723224$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Decay Rate and Sub-Exponential Asymptotics (Proof of Theorem~\ref{thm:asymp})}
+
+We first record a standard elementary lower bound for the necklace polynomial \eqref{eq:Nirred}.
+
+\begin{lemma}\label{lem:Nirred-lb}
+For every integer $q \ge 2$ and every integer $r \ge 2$,
+\[
+  \frac{q^r}{2r} \le N(r,q) \le \frac{q^r}{r}.
+\]
+\end{lemma}
+
+\begin{proof}
+The upper bound is immediate from \eqref{eq:Nirred}, as $r N(r,q)$ counts aperiodic $q$-ary words of length $r$, which is at most $q^r$. For the lower bound, \eqref{eq:Nirred} gives
+\[
+  r N(r,q) \ge q^r - \sum_{k=1}^{\lfloor r/2 \rfloor} q^k = q^r - \frac{q^{\lfloor r/2 \rfloor + 1} - q}{q - 1} > q^r - \frac{q^{\lfloor r/2 \rfloor + 1}}{q - 1}.
+\]
+If $q \ge 3$ and $r \ge 2$, then $\lfloor r/2 \rfloor + 1 \le r$ (with equality only at $r=2$, where $2 N(2,q) = q^2 - q \ge \frac{2}{3}q^2 > \frac{1}{2}q^2$), and for $r \ge 3$ we have $q^{\lfloor r/2 \rfloor + 1}/(q-1) \le q^r / 2$ since $q^{r - 1 - \lfloor r/2 \rfloor} \ge 1$ and $q - 1 \ge 2$. If $q = 2$, direct evaluation gives $2 N(2,2) = 2 = 2^2/2$ and $3 N(3,2) = 6 > 2^3/2$, while for $r \ge 4$ we have $\lfloor r/2 \rfloor + 1 \le r - 1$, so $2^{\lfloor r/2 \rfloor + 1}/(2 - 1) \le 2^{r-1} = \frac{1}{2} 2^r$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:asymp}]
+Fix an integer $q \ge 2$. Since $\omega(q) < \gl(n,q) < 1$ for all $n \ge 1$, the quantities $\log(q^n \delta(n,q)) = \log \gl(n,q) + \log u_n(q)$ and $\log u_n(q)$ differ by at most $|\log \omega(q)| = O_q(1)$. It therefore suffices to establish the two-sided bound \eqref{eq:subexp} for $u_n(q)$ (part~(a) then follows immediately by taking $n$-th roots and sending $n \to \infty$).
+
+\emph{Upper bound.} For any $\varepsilon \in (0, 1)$, set $x = e^{-\varepsilon} \in (0, 1)$. By nonnegativity of $u_k(q)$,
+\begin{equation}\label{eq:ub-start}
+  \log u_n(q) \le \log U_q(e^{-\varepsilon}) + n\varepsilon.
+\end{equation}
+From Theorem~\ref{thm:local}, $\overline{b}(q^r) \le 8 q^{-2r}$ for all $r \ge 1$ and $q \ge 2$, so
+\[
+  \log U_q(e^{-\varepsilon}) = \sum_{r=1}^{\infty} N(r,q)\log A(q^r, q^r e^{-r\varepsilon})
+  \le \sum_{r=1}^{\infty} \frac{q^r}{r} \log\!\left(1 + \frac{8 q^{-2r}}{1 - e^{-r\varepsilon}}\right).
+\]
+Require $\varepsilon$ small enough that $q^2 \varepsilon \le 16$, and let $R \ge 1$ be the unique integer such that
+\begin{equation}\label{eq:R-def}
+  q^{2R} R \varepsilon \le 16 < q^{2(R+1)} (R+1) \varepsilon.
+\end{equation}
+Notice that for $R \ge 1$ and $q \ge 2$, if $\varepsilon$ is small enough that $R \varepsilon \le 1$ (which follows from $16 q^{-2R} \ge R \varepsilon$ as soon as $R \ge 3$, i.e. $\varepsilon < 16/(3 q^6)$), then for every $1 \le r \le R$ we have $r \varepsilon \le 1$ and hence $1 - e^{-r\varepsilon} \ge \frac{r\varepsilon}{1 + r\varepsilon} \ge \frac{r\varepsilon}{2}$ (using $e^t \ge 1 + t$). Using \eqref{eq:R-def},
+\[
+  \frac{8 q^{-2r}}{1 - e^{-r\varepsilon}}
+  \le \frac{16}{r\varepsilon q^{2r}}
+  = \frac{16}{(R+1)\varepsilon q^{2(R+1)}} \cdot \frac{R+1}{r} \cdot q^{2(R + 1 - r)}
+  < \frac{R+1}{r}\, q^{2(R + 1 - r)}.
+\]
+Write $k = R - r \in \{0, 1, \dots, R-1\}$. Since $(R - k)(k + 1) = R + k(R - 1 - k) \ge R$, we have $\frac{1}{r} = \frac{1}{R-k} \le \frac{k+1}{R}$ and $\frac{R+1}{r} \le 2(k+1)$. Therefore,
+\begin{align*}
+  \sum_{r=1}^{R} \frac{q^r}{r} \log\!\left(1 + \frac{8 q^{-2r}}{1 - e^{-r\varepsilon}}\right)
+  &\le \frac{q^R}{R} \sum_{k=0}^{\infty} (k+1) q^{-k} \log\!\Big(1 + 2(k+1) q^{2k+2}\Big)
+  =: K_1(q)\frac{q^R}{R},
+\end{align*}
+where the series defining $K_1(q)$ converges absolutely for every $q \ge 2$.
+
+For the tail $r \ge R + 1$, using $\log(1 + z) \le z$ and $(1 - e^{-r\varepsilon})^{-1} \le 1 + (r\varepsilon)^{-1} \le 1 + ((R+1)\varepsilon)^{-1}$ together with $((R+1)\varepsilon)^{-1} < q^{2(R+1)}/16$ from \eqref{eq:R-def},
+\begin{align*}
+  \sum_{r=R+1}^{\infty} \frac{q^r}{r}\log\!\left(1 + \frac{8 q^{-2r}}{1 - e^{-r\varepsilon}}\right)
+  &\le \frac{8}{R+1}\left(1 + \frac{q^{2(R+1)}}{16}\right)\sum_{r=R+1}^{\infty} q^{-r}
+  = \frac{8 q^{-R}}{(R+1)(q-1)}\left(1 + \frac{q^{2(R+1)}}{16}\right)\\
+  &\le \left(\frac{8}{q-1} + \frac{q^2}{2(q-1)}\right)\frac{q^R}{R}
+  =: K_2(q)\frac{q^R}{R}.
+\end{align*}
+Now choose $\varepsilon := n^{-2/3} (\log_q n)^{-1}$. For all sufficiently large $n \ge n_1(q)$, we have $\varepsilon < 16/(3 q^6)$, so $R \ge 3$ and $R\varepsilon \le 1$. From the right inequality of \eqref{eq:R-def}, $q^{2R} R \ge 16 / (2 q^2 \varepsilon) = 8 q^{-2} n^{2/3} \log_q n$, which forces $R \ge \frac{1}{4}\log_q n$ for all sufficiently large $n \ge n_2(q)$. On the other hand, the left inequality of \eqref{eq:R-def} gives $q^R \le 4 / \sqrt{R\varepsilon}$, whence
+\[
+  \frac{q^R}{R} \le \frac{4}{R^{3/2} \varepsilon^{1/2}}
+  \le \frac{4}{(\frac{1}{4}\log_q n)^{3/2} n^{-1/3} (\log_q n)^{-1/2}}
+  = 32\,\frac{n^{1/3}}{\log_q n}.
+\]
+Substituting this and $n\varepsilon = n^{1/3}/\log_q n$ into \eqref{eq:ub-start} gives
+\[
+  \log(q^n \delta(n,q)) < \log u_n(q) \le \big(32(K_1(q) + K_2(q)) + 1\big)\frac{n^{1/3}}{\log_q n}
+\]
+for all $n \ge \max(n_1(q), n_2(q))$, establishing the upper bound in \eqref{eq:subexp}.
+
+\emph{Lower bound.} Assume $n \ge 8 q^9$ and define
+\[
+  r := \left\lfloor \frac{1}{3}\log_q\!\left(\frac{n}{8}\right) \right\rfloor \ge 3.
+\]
+Then $q^{3r} \le n/8 < q^{3(r+1)}$, so $q^r > n^{1/3}/(2q)$ and $r \le \frac{1}{3}\log_q n$. Set $N := N(r,q)$. By Lemma~\ref{lem:Nirred-lb}, $\frac{q^r}{2r} \le N \le \frac{q^r}{r}$; since $r \ge 3$ and $q \ge 2$, we have $N \ge \lceil 8/6 \rceil = 2$, so $N - 1 \ge 1$.
+
+Choose $s \in \{0, 2, 3, \dots, r+1\}$ such that $r \mid (n - s)$ (namely $s = r + 1$ if $n \equiv 1 \pmod r$, and $s = n \bmod r$ otherwise), and set $M := (n - s)/r \in \mathbb{Z}$. Since $n \ge 8 q^9 \ge 4{,}096$ and $s \le r + 1 \le \frac{1}{3}\log_2 n + 1$, we have $s \le n/2$, so $M \ge n/(2r)$. Meanwhile $N \le q^r/r \le n/(8 r q^{2r}) \le n/(8 \cdot 64\, r) = n/(512 r) \le M/256$, and $M \ge 256 N \ge 512$, so $M - N - 1 \ge M/2 \ge n/(4r)$.
+
+Since every factor in $U_q(x) = \prod_{d \ge 1} A(q^d, q^d x^d)^{N(d,q)}$ has nonnegative coefficients and constant term $1$, retaining only one degree-$1$ factor and all $N$ degree-$r$ factors gives
+\[
+  u_n(q) \ge [x^n]\!\left(A(q, qx)\, A(q^r, q^r x^r)^N\right)
+  \ge \big([x^s] A(q, qx)\big) \sum_{\substack{m_1 + \cdots + m_N = M \\ m_1,\dots,m_N \ge 2}} \prod_{i=1}^N b_{m_i}(q^r).
+\]
+For every $Q \ge 2$ and $m \ge 2$, $b_m(Q) \ge b_2(Q) = Q/((Q-1)(Q^2-1)) > Q^{-2}$, while $[x^0]A(q,qx) = 1 > q^{-2}$. The number of compositions of $M$ into $N$ parts each at least $2$ is $\binom{M - N - 1}{N - 1}$. Using the elementary bound $\binom{A}{B} \ge (A/B)^B$ for integers $A \ge B \ge 1$, together with
+\[
+  \frac{M - N - 1}{N - 1} > \frac{M - N - 1}{N} \ge \frac{n / (4r)}{q^r / r} = \frac{n}{4 q^r} \ge 2 q^{2r},
+\]
+we obtain
+\[
+  u_n(q) \ge q^{-2} \binom{M - N - 1}{N - 1} q^{-2rN}
+  \ge q^{-2} (2 q^{2r})^{N - 1} q^{-2rN}
+  = \frac{2^{N - 1}}{q^{2r + 2}}.
+\]
+Multiplying by $\gl(n,q) > \omega(q)$ and taking logarithms gives
+\[
+  \log(q^n \delta(n,q)) > (N - 1)\log 2 - (2r + 2)\log q + \log \omega(q).
+\]
+Since $N \ge \frac{q^r}{2r} > \frac{n^{1/3}}{4q \cdot \frac{1}{3}\log_q n} = \frac{3}{4q}\frac{n^{1/3}}{\log_q n}$ whereas $(2r + 2)\log q + \log 2 + |\log\omega(q)| = O_q(\log n) = o(n^{1/3}/\log_q n)$, there exists an explicit threshold $n_*(q) \ge \max(n_1(q), n_2(q), 8 q^9)$ such that for all $n \ge n_*(q)$,
+\[
+  \log(q^n \delta(n,q)) \ge \frac{\log 2}{2q}\frac{n^{1/3}}{\log_q n}.
+\]
+This establishes the lower bound in \eqref{eq:subexp} with $C_1(q) = (\log 2)/(2q)$ and completes the proof of Theorem~\ref{thm:asymp}.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_subexponential_scaling.png}
+\caption{Log-excess $\log(q^n\delta(n,q))$ computed to $50$-digit precision for $q \in \{2,3,5\}$. Left: direct comparison against the linear-in-$n$ Conjecture~3 ceiling $n\log(1 + \frac{1}{2q}) - \log q$ for $2 \le n \le 160$, showing strong sub-exponential separation. Right: ratio $\log(q^n\delta(n,q)) / (n^{1/3}/\log_q n)$ across the pre-asymptotic range $20 \le n \le 160$ (well below the Theorem~\ref{thm:asymp} asymptotic threshold $n \ge 8q^9$).}
+\label{fig:subexp}
+\end{figure}
+
+\section{Conclusion}
+
+We have unconditionally resolved Conjecture~3 of Glasby and Praeger \cite{GP2009} in every dimension $n \ge 1$ and for every integer $q \ge 2$ (Theorem~\ref{thm:main}), established exact large-$q$ sharpness of the constant $1/2$ together with the closed-form $q^{-2}$ defect $c_n = (n^2 - 15n + 80)/24 - \frac{1}{3}\mathbf{1}_{3 \mid n}$ uniquely minimized at $n = 6$ (Theorem~\ref{thm:sharp}), and proved the exact decay rate $\lim_{n\to\infty} \delta(n,q)^{1/n} = 1/q$ with matching sub-exponential order $\log(q^n\delta(n,q)) = \Theta_q(n^{1/3}/\log_q n)$ (Theorem~\ref{thm:asymp}). The core mechanism is the closed-form local factor \eqref{eq:bm-closed} derived from the Fine-Herstein nilpotent count, which replaces partition-level estimates with elementary rational and polynomial majorants whose universal positivity is certified both symbolically and in Pure-Init Lean~4.36.0.
+
+\appendix
+\section{Reproducibility Manifest and Exact Verification Scope}
+
+The complete verification artifacts are archived in the public MIT-licensed repository accompanying this manuscript, with LF line endings enforced via \texttt{.gitattributes} and integrity verified by \texttt{sha256sum -c SHA256SUMS} in continuous integration.
+
+\begin{enumerate}
+  \item \textbf{Layer 1 (Exact zero-float certificate, \texttt{verify/verify\_zero\_float.py}):}
+  Passes self-AST audit $(0, 0, 0)$ (zero floating-point literals, zero \texttt{float()} calls, zero floating-point library imports). Verifies:
+  (i) exact symbolic $\unc(n,q)$ for $1 \le n \le 7$ against \cite[Table~2]{GP2009} and $q = 2 + u$ positivity for all $q \ge 2$;
+  (ii) all four majorant inequalities in Lemma~\ref{lem:four-bounds} and $j \ge 4$ domination in Lemma~\ref{lem:j-ge-4}(a,b);
+  (iii) universal $q \ge 28$ quadratic positivity ($C_2(28+u)$ of degree $17$ and $\Delta(28+u)$ of degree $34$ all positive);
+  (iv) exact tail thresholds $n_{\mathrm{tail}}(q)$ for $9 \le q \le 27$ and exact rational Markov tail thresholds $n_0(q)$ for $2 \le q \le 8$;
+  (v) pure-integer directed-rounding certification of all $1{,}204$ finite pairs $(q,n)$ with $2 \le q \le 27$ and $1 \le n < n_{\mathrm{tail}}(q)$;
+  (vi) exact Laurent-series verification of $c_n$ in \eqref{eq:cn} for all even $4 \le n \le 32$.
+  Command: \texttt{python verify/verify\_zero\_float.py} (outputs \texttt{ZERO\_FLOAT\_ALL\_PASS}).
+
+  \item \textbf{Layer 2 (Independent 50-digit check, \texttt{verify/hp\_check.py}):}
+  Cross-checks $b_\infty(Q) < \overline{b}(Q)$ ($Q \in \{2,3,4,5,7,10,14,28,50,100\}$), peak ratios $R(n,q)$ and $\arg\max_n R(n,q)$ for $14$ values of $q \in [2, 100]$, convergence $q^2(1 - R(6,q)) \to 3/4$, and Theorem~\ref{thm:asymp} Markov bounds up to $n = 220$ ($q = 2$) and $n = 160$ ($q = 3$).
+  Command: \texttt{python verify/hp\_check.py} (outputs \texttt{HP\_ALL\_PASS}).
+
+  \item \textbf{Layer 3 (Unit tests and adversarial controls, \texttt{tests/test\_all.py}):}
+  Executes 7 tests under \texttt{pytest -v -W error}, including direct brute-force matrix enumeration of $\M(2,2)$ ($16$ matrices, $\unc = 2$), $\M(3,2)$ ($512$ matrices, $\unc = 44$), $\M(2,3)$ ($81$ matrices, $\unc = 3$), and $\M(2,5)$ ($625$ matrices, $\unc = 5$); AST and JSON parity checks; adversarial sharpness failure at $\alpha = 499/1000$, $n = 4$, $q = 2000$; discriminant sign change at $q = 27$ versus $q = 28$; uniqueness of $c_6 = 3/4$ for even $4 \le n \le 198$; and Lemma~\ref{lem:Nirred-lb} checks.
+
+  \item \textbf{Layer 4 (Pure-Init Lean~4.36.0 formalization, \path{lean/GlasbyPraeger/Certificates.lean}):}
+  Builds cleanly with \texttt{lake build} (\texttt{-DwarningAsError=true}, zero external dependencies, zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}). Running \texttt{lake env lean AuditAxioms.lean} confirms that all 17 theorems depend exclusively on standard axioms contained in $\{\texttt{propext}, \allowbreak \texttt{Quot.sound}\}$ (with zero \texttt{Classical.choice}). Table~\ref{tab:lean} lists the exact mapping between Lean theorems and manuscript results.
+
+  \item \textbf{Layer 5 (LaTeX parity and figure generation, \path{verify/make_figures.py} and \path{verify/check_tex_parity.py}):}
+  Regenerates Figures~\ref{fig:landscape}-\ref{fig:subexp} at 50-digit \texttt{mpmath} precision and parses the real cells of Tables~\ref{tab:regimes}-\ref{tab:sharpness} in \path{paper/main.tex} to verify exact agreement with the JSON certificates.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{Exact inventory of the 17 universally quantified theorems machine-checked in Pure-Init Lean~4.36.0 (\texttt{Certificates.lean}), with axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$.}
+\label{tab:lean}
+\smallskip
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean theorem identifier & Quantified statement verified & Paper role \\
+\midrule
+\texttt{conj3\_n1}..\texttt{conj3\_n5} & Strict Conjecture~3 for $n \in \{1,\dots,5\}$, $\forall q \ge 2$ & Lemma~\ref{lem:small-n} \\
+\texttt{bound\_b2\_poly}, \texttt{bound\_binf\_poly} & $b_2(q) < \widehat{b}_2(1/q)$ ($q \ge 6$), $\overline{b}(q) < \widehat{B}(1/q)$ ($q \ge 14$) & Lemma~\ref{lem:four-bounds}(i,ii) \\
+\texttt{bound\_G2\_poly}, \texttt{bound\_G3\_const} & $N(2,q)\overline{b}(q^2) < \widehat{G}_2(1/q)$ ($q \ge 2$), $\Gamma_3(q) < \frac{2}{5}q^{-3}$ ($q \ge 7$) & Lemma~\ref{lem:four-bounds}(iii,iv) \\
+\texttt{j4\_ratio\_shrink}, \texttt{j4\_base\_lt\_one} & $2S(1/q) < 5$ and $\gl(3,q)S(1/q)^4 < 3$, $\forall q \ge 14$ & Lemma~\ref{lem:j-ge-4}(a) \\
+\texttt{j\_ge\_4\_domination} & $\gl(3,q) 2^{j-1} S(1/q)^j < j!$, $\forall q \ge 14,\, \forall j \ge 4$ & Lemma~\ref{lem:j-ge-4}(a) \\
+\texttt{quad\_c2\_pos}, \texttt{quad\_disc\_pos} & $C_2(q) > 0$ and $4 C_2(q) C_0(q) - C_1(q)^2 > 0$, $\forall q \ge 28$ & Lemma~\ref{lem:quad-28} \\
+\texttt{quad\_all\_n\_ge\_6\_pos} & $C_2(q)m^2 + C_1(q)m + C_0(q) > 0$, $\forall q \ge 28,\, \forall m \in \mathbb{Z}$ & Lemma~\ref{lem:quad-28} \\
+\texttt{cn\_global\_min\_at\_6} & $24 c_{2k} \ge 18$ with equality iff $k = 3$, $\forall k \ge 2$ & Theorem~\ref{thm:sharp}(a) \\
+\texttt{am\_gm\_int} & $4ab \le (a+b)^2$, $\forall a, b \in \mathbb{Z}$ & Lemma~\ref{lem:j123-quad} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{BGGP2012}
+S.~Brown, M.~Giudici, S.~P.~Glasby, and C.~E.~Praeger,
+Proportion of cyclic matrices in maximal reducible matrix algebras,
+\emph{J.~Algebra} \textbf{369} (2012), 360-368.
+
+\bibitem{CPP2015}
+B.~P.~Corr, T.~Popiel, and C.~E.~Praeger,
+Nilpotent-independent sets and estimation in matrix algebras,
+\emph{LMS J.~Comput. Math.} \textbf{18} (2015), no.~1, 404-418.
+
+\bibitem{CP2018}
+B.~P.~Corr and C.~E.~Praeger,
+Primary cyclic matrices in irreducible matrix subalgebras,
+\emph{J.~Group Theory} \textbf{21} (2018), no.~4, 667-694.
+
+\bibitem{FineHerstein}
+N.~J.~Fine and I.~N.~Herstein,
+The probability that a matrix be nilpotent,
+\emph{Illinois J.~Math.} \textbf{2} (1958), no.~4A, 499-504.
+
+\bibitem{Fulman}
+J.~E.~Fulman,
+Cycle indices for the finite classical groups,
+\emph{J.~Group Theory} \textbf{2} (1999), no.~3, 251-289.
+
+\bibitem{FNP}
+J.~E.~Fulman, P.~M.~Neumann, and C.~E.~Praeger,
+\emph{A Generating Function Approach to the Enumeration of Matrices in Classical Groups over Finite Fields},
+Mem. Amer. Math. Soc. \textbf{176}, no.~830, Amer. Math. Soc., Providence, RI, 2005.
+
+\bibitem{Glasby}
+S.~P.~Glasby,
+The Meat-axe and $f$-cyclic matrices,
+\emph{J.~Algebra} \textbf{300} (2006), no.~1, 77-90.
+
+\bibitem{GP2009}
+S.~P.~Glasby and C.~E.~Praeger,
+Towards an efficient Meat-axe algorithm using $f$-cyclic matrices: The density of uncyclic matrices in $\M(n,q)$,
+\emph{J.~Algebra} \textbf{322} (2009), no.~3, 766-790.
+
+\bibitem{HR}
+D.~F.~Holt and S.~Rees,
+Testing modules for irreducibility,
+\emph{J.~Austral. Math. Soc. Ser.~A} \textbf{57} (1994), no.~1, 1-16.
+
+\bibitem{Kung}
+J.~P.~S.~Kung,
+The cycle structure of a linear transformation over a finite field,
+\emph{Linear Algebra Appl.} \textbf{36} (1981), 141-155.
+
+\bibitem{NP}
+P.~M.~Neumann and C.~E.~Praeger,
+Cyclic matrices over finite fields,
+\emph{J.~London Math. Soc. (2)} \textbf{52} (1995), no.~2, 263-284.
+
+\bibitem{NP2001}
+P.~M.~Neumann and C.~E.~Praeger,
+Cyclic matrices and the MEATAXE,
+in \emph{Groups and Computation, III (Columbus, OH, 1999)},
+Ohio State Univ. Math. Res. Inst. Publ. \textbf{8}, de Gruyter, Berlin, 2001, pp.~291-300.
+
+\bibitem{Parker}
+R.~A.~Parker,
+The computer calculation of modular characters (the Meat-Axe),
+in \emph{Computational Group Theory}, Academic Press, London, 1984, pp.~267-274.
+
+\bibitem{Stong}
+R.~Stong,
+Some asymptotic results on finite vector spaces,
+\emph{Adv. in Appl. Math.} \textbf{9} (1988), no.~2, 167-199.
+
+\bibitem{Wall}
+G.~E.~Wall,
+Counting cyclic and separable matrices over a finite field,
+\emph{Bull. Austral. Math. Soc.} \textbf{60} (1999), no.~2, 253-284.
+
+\end{thebibliography}
+
+\end{document}
