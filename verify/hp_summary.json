@@ -51,7 +51,6 @@
       "gap": "8.67113886647e-5"
     }
   },
-  "dps": 50,
   "ratio_checks": {
     "10": {
       "N_checked": 50,
@@ -171,54 +170,63 @@
     "2": {
       "100": {
         "log_qndelta": "5.886680608",
-        "markov_upper_log": "15.63409272",
+        "markov_upper_log_rigorous": "16.27556681",
         "ratio_to_scale": "8.426049958",
-        "scale": "0.6986287332"
+        "scale": "0.6986287332",
+        "tail_r_ge_50_upper": "8.86516e-17"
       },
       "150": {
         "log_qndelta": "6.888453055",
-        "markov_upper_log": "17.38445525",
+        "markov_upper_log_rigorous": "18.02764912",
         "ratio_to_scale": "9.37184899",
-        "scale": "0.7350153702"
+        "scale": "0.7350153702",
+        "tail_r_ge_50_upper": "1.48788e-16"
       },
       "220": {
         "log_qndelta": "7.924459103",
-        "markov_upper_log": "19.16697618",
+        "markov_upper_log_rigorous": "19.81141406",
         "ratio_to_scale": "10.21451053",
-        "scale": "0.7758040958"
+        "scale": "0.7758040958",
+        "tail_r_ge_50_upper": "2.30084e-16"
       },
       "50": {
         "log_qndelta": "4.363436458",
-        "markov_upper_log": "12.91963728",
+        "markov_upper_log_rigorous": "13.55673554",
         "ratio_to_scale": "6.684689822",
-        "scale": "0.6527507744"
+        "scale": "0.6527507744",
+        "tail_r_ge_50_upper": "2.93725e-17"
       }
     },
     "3": {
       "100": {
         "log_qndelta": "5.02114273",
-        "markov_upper_log": "12.90626297",
+        "markov_upper_log_rigorous": "13.05302102",
         "ratio_to_scale": "4.534580665",
-        "scale": "1.107300344"
+        "scale": "1.107300344",
+        "tail_r_ge_50_upper": "4.81926e-26"
       },
       "150": {
         "log_qndelta": "6.132354927",
-        "markov_upper_log": "14.6836729",
+        "markov_upper_log_rigorous": "14.83246081",
         "ratio_to_scale": "5.263951395",
-        "scale": "1.164971799"
+        "scale": "1.164971799",
+        "tail_r_ge_50_upper": "8.89049e-26"
       },
       "160": {
         "log_qndelta": "6.319579957",
-        "markov_upper_log": "14.97966094",
+        "markov_upper_log_rigorous": "15.12872138",
         "ratio_to_scale": "5.377594119",
-        "scale": "1.175168638"
+        "scale": "1.175168638",
+        "tail_r_ge_50_upper": "9.7134e-26"
       },
       "50": {
         "log_qndelta": "3.350660001",
-        "markov_upper_log": "10.16108414",
+        "markov_upper_log_rigorous": "10.30256423",
         "ratio_to_scale": "3.238649683",
-        "scale": "1.0345855"
+        "scale": "1.0345855",
+        "tail_r_ge_50_upper": "1.20364e-26"
       }
     }
-  }
+  },
+  "working_dps": 50
 }

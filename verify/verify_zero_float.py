@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Exact zero-float verification of the complete proof of Glasby-Praeger Conjecture 3
-(J. Algebra 322 (2009), 766-790), exact large-q sharpness coefficients c_n, and
-all analytic and finite-window certificates.
+(J. Algebra 322 (2009), 766-790), exact large-q sharpness coefficients c_n,
+two-sided finite-window maximizer certification, and analytic tail thresholds.
 
 Uses ONLY exact integer arithmetic (int), fractions.Fraction, and exact SymPy rationals.
 Zero floating-point literals, zero float() calls, zero floating-point libraries.
@@ -78,8 +78,9 @@ def N_irred_sym(r, q_sym):
 
 
 def verify_small_dimensions():
-    """Verify exact unc(n,q) for 1 <= n <= 7 against Glasby-Praeger Table 2,
-    and prove strict Conjecture 3 for 1 <= n <= 7 and ALL real/integer q >= 2."""
+    """Verify exact unc(n,q) for 2 <= n <= 7 against Glasby-Praeger Table 3 (and n=1 trivial),
+    exact reduced numerator factorizations P_1..P_5, and strict Conjecture 3 for 1 <= n <= 7
+    and ALL real/integer q >= 2."""
     q = sp.Symbol("q")
     u = sp.Symbol("u")
     Nmax = 7
@@ -124,7 +125,7 @@ def verify_small_dimensions():
         fac = poly_pow_sym(delta, N_irred_sym(r, q), Nmax)
         U = poly_mul(U, fac, Nmax)
 
-    gp_table = {
+    gp_table3 = {
         1: sp.Integer(0),
         2: q,
         3: q ** 5 + q ** 4 - q ** 2,
@@ -147,13 +148,29 @@ def verify_small_dimensions():
         ),
     }
 
+    expected_Pn = {
+        1: q * (2 * q + 1),
+        2: q ** 4 * (4 * q + 1),
+        3: q ** 9 * (4 * q ** 2 + 6 * q + 9),
+        4: q ** 13 * (24 * q ** 5 + 8 * q ** 4 + 33 * q ** 3 + 16 * q - 16),
+        5: q ** 18 * (
+            16 * q ** 11 + 16 * q ** 10 + 8 * q ** 9 + 42 * q ** 8
+            + 65 * q ** 7 + 96 * q ** 6 + 32 * q ** 5
+            - 32 * q ** 3 - 32 * q ** 2 - 32 * q + 32
+        ),
+    }
+
     small_certs = {}
     for n in range(1, Nmax + 1):
         gl_exact = sp.Integer(1)
         for i in range(n):
             gl_exact *= (q ** n - q ** i)
         unc_n = sp.expand(sp.cancel(U[n] * gl_exact / (q ** n)))
-        assert unc_n == gp_table[n], f"Mismatch at n={n}: {unc_n} != {gp_table[n]}"
+        assert unc_n == gp_table3[n], f"Mismatch at n={n}: {unc_n} != {gp_table3[n]}"
+        # Exact unreduced numerator P_n(q) = (2q+1)^n * q^{n^2} - 2^n * q^{2n+1} * unc_n
+        Pn = sp.expand(((2 * q + 1) ** n) * (q ** (n * n)) - (sp.Integer(2) ** n) * (q ** (2 * n + 1)) * unc_n)
+        if n in expected_Pn:
+            assert Pn == sp.expand(expected_Pn[n]), f"P_{n} factorization mismatch!"
         num, _den = sp.fraction(
             sp.together(
                 ((2 * q + 1) ** n) / ((sp.Integer(2) ** n) * (q ** (2 * n + 1)))
@@ -165,7 +182,7 @@ def verify_small_dimensions():
         coeffs = [int(c) for c in shifted.all_coeffs()]
         assert all(c >= 0 for c in coeffs) and coeffs[-1] > 0, f"Positivity failed n={n}"
         small_certs[str(n)] = {
-            "matches_gp_table2": True,
+            "matches_gp_table3": True,
             "diff_deg_u": int(shifted.degree()),
             "diff_const_at_q2": int(coeffs[-1]),
             "all_shifted_coeffs_nonneg": True,
@@ -179,14 +196,15 @@ def verify_analytic_polynomial_regime():
     2. j >= 4 term-by-term domination for all q >= 14 (shrink and base).
     3. Universal quadratic Q_q(m) > 0 for all q >= 28, all m = n - 6 >= 0.
     4. Polynomial quadratic tail thresholds n_poly(q) for 14 <= q <= 27.
-    5. Exact rational quadratic tail thresholds n_rat(q) for 9 <= q <= 13.
+    5. Exact rational quadratic tail thresholds n_rat(q) for 9 <= q <= 13 (including explicit decimal bounds).
+    6. Theorem 1.4 explicit threshold arithmetic at q = 2, L = 48.
     """
     q = sp.Symbol("q")
     t = sp.Symbol("t")
     u = sp.Symbol("u")
     m = sp.Symbol("m")
 
-    # 1. Four majorant bounds (cleared denominators, shifted polynomials all positive)
+    # 1. Four majorant bounds
     p_b2 = sp.expand(q ** 3 - 4 * q ** 2 - q + 3)
     c_b2 = [int(c) for c in sp.Poly(sp.expand(p_b2.subs(q, 6 + u)), u).all_coeffs()]
     assert all(c > 0 for c in c_b2)
@@ -271,6 +289,7 @@ def verify_analytic_polynomial_regime():
 
     # 5. Exact rational quadratic tail thresholds for 9 <= q <= 13
     rat_thresholds = {}
+    rat_j4_bounds = {}
     for qv in range(9, 14):
         Q = Fraction(qv, 1)
         b2r = Q / ((Q - 1) * (Q * Q - 1))
@@ -279,8 +298,14 @@ def verify_analytic_polynomial_regime():
         G3r = Fraction(2, 5 * (qv ** 3))
         gl3r = (1 - Fraction(1, qv)) * (1 - Fraction(1, qv ** 2)) * (1 - Fraction(1, qv ** 3))
         Sr = (Q ** 2) * Br + Q * (G2r + G3r)
-        assert 2 * Sr < 5
-        assert gl3r * (Sr ** 4) < 3
+        shrink_ratio = (2 * Sr) / 5
+        base_ratio = (gl3r * (Sr ** 4)) / 3
+        assert shrink_ratio < Fraction(5357, 10000)
+        assert base_ratio < Fraction(9395, 10000)
+        rat_j4_bounds[str(qv)] = {
+            "shrink_lt_0_5357": True,
+            "base_lt_0_9395": True,
+        }
 
         def eval_rat_gap(mv):
             nv = 6 + mv
@@ -311,6 +336,11 @@ def verify_analytic_polynomial_regime():
             m0 += 1
         rat_thresholds[qv] = 6 + m0
 
+    # 6. Theorem 1.4 explicit threshold n_*(q) = q^48 base check at q = 2, L = 48:
+    # 2^{48/3 - 1} = 2^15 = 32768 >= 4 * 48^2 * 1 = 9216, and omega(2) > 9/32 > 1/4
+    assert (2 ** 15) > 4 * (48 ** 2)
+    assert Fraction(9, 32) > Fraction(1, 4)
+
     return {
         "q0_universal": 28,
         "C2_deg": len(c_C2_28) - 1,
@@ -318,6 +348,8 @@ def verify_analytic_polynomial_regime():
         "j4_deg": len(c_j4) - 1,
         "poly_thresholds_14_27": {str(k): v for k, v in poly_thresholds.items()},
         "rat_thresholds_9_13": {str(k): v for k, v in rat_thresholds.items()},
+        "rat_j4_bounds_9_13": rat_j4_bounds,
+        "thm4_explicit_threshold_exp": 48,
     }
 
 
@@ -350,9 +382,9 @@ def verify_markov_tails():
             prod *= (s ** nr)
         z = (x_frac ** 2) / Fraction(q, 1)
         tau = Fraction(3, 2 * (R + 1)) / (1 - x_frac ** (R + 1)) * (z ** (R + 1)) / (1 - z)
-        assert 0 <= tau < 1
+        assert 0 < tau < Fraction(3, 10)
         prod *= Fraction(1, 1) / (1 - tau)
-        return prod
+        return prod, tau
 
     plan = [
         (2, Fraction(23, 25)),
@@ -365,7 +397,7 @@ def verify_markov_tails():
     ]
     out = {}
     for q, xq in plan:
-        U_up = exact_U_upper(q, xq, R=2, M=16)
+        U_up, tau = exact_U_upper(q, xq, R=2, M=16)
         gl3 = (1 - Fraction(1, q)) * (1 - Fraction(1, q ** 2)) * (1 - Fraction(1, q ** 3))
         base = xq * (1 + Fraction(1, 2 * q))
         assert base > 1
@@ -380,25 +412,34 @@ def verify_markov_tails():
             "xq": f"{xq.numerator}/{xq.denominator}",
             "n0": n0,
             "U_up_ceil": (U_up.numerator + U_up.denominator - 1) // U_up.denominator,
+            "tau_lt_0_30": bool(tau < Fraction(3, 10)),
         }
     return out
 
 
 def verify_finite_windows(markov_info, analytic_info):
-    """Pure-integer directed-rounding upper-bound certification for every pair (q, n)
-    with 2 <= q <= 27 and 1 <= n < threshold(q)."""
+    """Pure-integer two-sided directed-rounding interval certification for every pair (q, n)
+    with 2 <= q <= 27 and 1 <= n < threshold(q):
+    1. Certifies R_up(n, q) < 1 for all pairs.
+    2. Certifies the unique window maximizer n* via strict separation R_low(n*, q) > R_up(n, q)
+       for all n != n* in 1 <= n < threshold(q).
+    """
     def ceil_div(a, b):
         return (a + b - 1) // b
 
-    def check_window(q, N):
+    def check_window_two_sided(q, N):
         B = (N + 4) * q.bit_length() + 64
         ONE = 1 << B
 
         def mul_up(a, b):
             return (a * b + ONE - 1) >> B
 
-        def poly_mul_up(p, qp):
+        def mul_dn(a, b):
+            return (a * b) >> B
+
+        def poly_mul_dir(p, qp, up):
             res = [0] * (N + 1)
+            fn = mul_up if up else mul_dn
             for i, pi in enumerate(p):
                 if pi == 0:
                     continue
@@ -406,64 +447,95 @@ def verify_finite_windows(markov_info, analytic_info):
                 for j in range(lim):
                     qj = qp[j]
                     if qj:
-                        res[i + j] += mul_up(pi, qj)
+                        res[i + j] += fn(pi, qj)
             return res
 
-        def poly_pow_up(base, e):
+        def poly_pow_dir(base, e, up):
             res = [0] * (N + 1)
             res[0] = ONE
             b = list(base)
             k = e
             while k > 0:
                 if k & 1:
-                    res = poly_mul_up(res, b)
+                    res = poly_mul_dir(res, b, up)
                 k >>= 1
                 if k > 0:
-                    b = poly_mul_up(b, b)
+                    b = poly_mul_dir(b, b, up)
             return res
 
-        def A_poly_upper(Q, r):
+        def A_poly_dir(Q, r, up):
             maxm = N // r
             poly = [0] * (N + 1)
             poly[0] = ONE
-            D_low = ONE
+            D_val = ONE
             single_low = (Q * ONE) // (Q - 1)
+            single_up = ceil_div(Q * ONE, Q - 1)
             Qpow = 1
             for m in range(1, maxm + 1):
                 Qpow *= Q
-                D_low = (D_low * (Qpow - 1)) // Qpow
-                if m >= 2:
-                    inv_up = ceil_div(ONE * ONE, D_low)
-                    poly[m * r] = inv_up - single_low
+                if up:
+                    # D_low <= prod (1 - Q^{-j}) * ONE => inv_up >= 1/prod * ONE
+                    D_val = (D_val * (Qpow - 1)) // Qpow
+                    if m >= 2:
+                        inv_up = ceil_div(ONE * ONE, D_val)
+                        poly[m * r] = inv_up - single_low
+                else:
+                    # D_up >= prod (1 - Q^{-j}) * ONE => inv_low <= 1/prod * ONE
+                    D_val = ceil_div(D_val * (Qpow - 1), Qpow)
+                    if m >= 2:
+                        inv_low = (ONE * ONE) // D_val
+                        diff = inv_low - single_up
+                        poly[m * r] = diff if diff > 0 else 0
             return poly
 
-        U = [0] * (N + 1)
-        U[0] = ONE
+        U_up = [0] * (N + 1)
+        U_dn = [0] * (N + 1)
+        U_up[0] = ONE
+        U_dn[0] = ONE
         for r in range(1, N // 2 + 1):
             nr = N_irred_int(r, q)
             if nr == 0:
                 continue
-            Ar = A_poly_upper(q ** r, r)
-            fac = poly_pow_up(Ar, nr)
-            U = poly_mul_up(U, fac)
+            Ar_up = A_poly_dir(q ** r, r, True)
+            Ar_dn = A_poly_dir(q ** r, r, False)
+            U_up = poly_mul_dir(U_up, poly_pow_dir(Ar_up, nr, True), True)
+            U_dn = poly_mul_dir(U_dn, poly_pow_dir(Ar_dn, nr, False), False)
 
         gl_up = ONE
+        gl_dn = ONE
         qpow = 1
-        max_num = 0
-        max_den = 1
-        max_n = 0
+        # Store exact (num_up, num_dn, den) for R(n, q) = (q * gl * U[n] * (2q)^n) / (ONE^2 * (2q+1)^n)
+        intervals = []
         for n in range(1, N + 1):
             qpow *= q
             gl_up = ceil_div(gl_up * (qpow - 1), qpow)
-            lhs_int = q * gl_up * U[n] * ((2 * q) ** n)
-            rhs_int = (ONE * ONE) * ((2 * q + 1) ** n)
-            assert lhs_int < rhs_int, f"Strict inequality failed at q={q}, n={n}"
-            if lhs_int * max_den > max_num * rhs_int:
-                max_num = lhs_int
-                max_den = rhs_int
-                max_n = n
-        scaled = ceil_div(max_num * 1000000, max_den)
-        return f"0.{scaled:06d}" if scaled < 1000000 else f"{scaled // 1000000}.{scaled % 1000000:06d}", max_n
+            gl_dn = (gl_dn * (qpow - 1)) // qpow
+            num_up = q * gl_up * U_up[n] * ((2 * q) ** n)
+            num_dn = q * gl_dn * U_dn[n] * ((2 * q) ** n)
+            den = (ONE * ONE) * ((2 * q + 1) ** n)
+            assert num_dn <= num_up < den, f"Strict inequality failed at q={q}, n={n}"
+            intervals.append((n, num_dn, num_up, den))
+
+        # Find argmax using upper bounds, then certify strict separation: low(n*) > up(n) for all n != n*
+        best = intervals[0]
+        for item in intervals[1:]:
+            if item[2] * best[3] > best[2] * item[3]:
+                best = item
+        n_star, star_dn, star_up, star_den = best
+        for n, _ndn, nup, nden in intervals:
+            if n == n_star:
+                continue
+            assert star_dn * nden > nup * star_den, (
+                f"Two-sided maximizer separation failed at q={q}: n*={n_star} vs n={n}"
+            )
+
+        scaled = ceil_div(star_up * 1000000, star_den)
+        max_r_str = (
+            f"0.{scaled:06d}"
+            if scaled < 1000000
+            else f"{scaled // 1000000}.{scaled % 1000000:06d}"
+        )
+        return max_r_str, n_star
 
     windows = {}
     total_pairs = 0
@@ -478,7 +550,7 @@ def verify_finite_windows(markov_info, analytic_info):
             thresh = analytic_info["poly_thresholds_14_27"][str(q)]
             regime = "poly_quad"
         N = thresh - 1
-        max_r_str, max_n = check_window(q, N)
+        max_r_str, max_n = check_window_two_sided(q, N)
         total_pairs += N
         windows[str(q)] = {
             "regime": regime,
@@ -486,13 +558,14 @@ def verify_finite_windows(markov_info, analytic_info):
             "checked_max_n": N,
             "max_ratio_upper_6dp": max_r_str,
             "argmax_n": max_n,
+            "two_sided_maximizer_certified": True,
         }
     return {"total_pairs_verified": total_pairs, "windows": windows}
 
 
 def verify_large_q_sharpness_cn():
     """Exact verification of c_n = (n^2 - 15n + 80)/24 - (1/3)*[3|n] for all even 4 <= n <= 32,
-    and odd t^1 coefficient = 1/2 for all odd 3 <= n <= 31."""
+    and odd t^1 coefficient (n - 1)/2 of q^{n+1}*delta(n,q) for all odd 3 <= n <= 31."""
     N = 32
     K = 3
     T = sp.Symbol("T")

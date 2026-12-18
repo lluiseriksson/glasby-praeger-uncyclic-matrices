@@ -20,13 +20,36 @@
       "27": 11
     },
     "q0_universal": 28,
+    "rat_j4_bounds_9_13": {
+      "10": {
+        "base_lt_0_9395": true,
+        "shrink_lt_0_5357": true
+      },
+      "11": {
+        "base_lt_0_9395": true,
+        "shrink_lt_0_5357": true
+      },
+      "12": {
+        "base_lt_0_9395": true,
+        "shrink_lt_0_5357": true
+      },
+      "13": {
+        "base_lt_0_9395": true,
+        "shrink_lt_0_5357": true
+      },
+      "9": {
+        "base_lt_0_9395": true,
+        "shrink_lt_0_5357": true
+      }
+    },
     "rat_thresholds_9_13": {
       "10": 48,
       "11": 36,
       "12": 29,
       "13": 25,
       "9": 79
-    }
+    },
+    "thm4_explicit_threshold_exp": 48
   },
   "ast_audit": [
     0,
@@ -41,182 +64,208 @@
         "checked_max_n": 47,
         "max_ratio_upper_6dp": "0.994627",
         "regime": "rat_quad",
-        "tail_threshold": 48
+        "tail_threshold": 48,
+        "two_sided_maximizer_certified": true
       },
       "11": {
         "argmax_n": 6,
         "checked_max_n": 35,
         "max_ratio_upper_6dp": "0.995436",
         "regime": "rat_quad",
-        "tail_threshold": 36
+        "tail_threshold": 36,
+        "two_sided_maximizer_certified": true
       },
       "12": {
         "argmax_n": 6,
         "checked_max_n": 28,
         "max_ratio_upper_6dp": "0.996075",
         "regime": "rat_quad",
-        "tail_threshold": 29
+        "tail_threshold": 29,
+        "two_sided_maximizer_certified": true
       },
       "13": {
         "argmax_n": 6,
         "checked_max_n": 24,
         "max_ratio_upper_6dp": "0.996588",
         "regime": "rat_quad",
-        "tail_threshold": 25
+        "tail_threshold": 25,
+        "two_sided_maximizer_certified": true
       },
       "14": {
         "argmax_n": 6,
         "checked_max_n": 22,
         "max_ratio_upper_6dp": "0.997006",
         "regime": "poly_quad",
-        "tail_threshold": 23
+        "tail_threshold": 23,
+        "two_sided_maximizer_certified": true
       },
       "15": {
         "argmax_n": 6,
         "checked_max_n": 20,
         "max_ratio_upper_6dp": "0.997352",
         "regime": "poly_quad",
-        "tail_threshold": 21
+        "tail_threshold": 21,
+        "two_sided_maximizer_certified": true
       },
       "16": {
         "argmax_n": 6,
         "checked_max_n": 18,
         "max_ratio_upper_6dp": "0.997641",
         "regime": "poly_quad",
-        "tail_threshold": 19
+        "tail_threshold": 19,
+        "two_sided_maximizer_certified": true
       },
       "17": {
         "argmax_n": 6,
         "checked_max_n": 17,
         "max_ratio_upper_6dp": "0.997885",
         "regime": "poly_quad",
-        "tail_threshold": 18
+        "tail_threshold": 18,
+        "two_sided_maximizer_certified": true
       },
       "18": {
         "argmax_n": 6,
         "checked_max_n": 16,
         "max_ratio_upper_6dp": "0.998093",
         "regime": "poly_quad",
-        "tail_threshold": 17
+        "tail_threshold": 17,
+        "two_sided_maximizer_certified": true
       },
       "19": {
         "argmax_n": 6,
         "checked_max_n": 15,
         "max_ratio_upper_6dp": "0.998272",
         "regime": "poly_quad",
-        "tail_threshold": 16
+        "tail_threshold": 16,
+        "two_sided_maximizer_certified": true
       },
       "2": {
         "argmax_n": 8,
         "checked_max_n": 43,
         "max_ratio_upper_6dp": "0.950481",
         "regime": "markov",
-        "tail_threshold": 44
+        "tail_threshold": 44,
+        "two_sided_maximizer_certified": true
       },
       "20": {
         "argmax_n": 6,
         "checked_max_n": 14,
         "max_ratio_upper_6dp": "0.998427",
         "regime": "poly_quad",
-        "tail_threshold": 15
+        "tail_threshold": 15,
+        "two_sided_maximizer_certified": true
       },
       "21": {
         "argmax_n": 6,
         "checked_max_n": 14,
         "max_ratio_upper_6dp": "0.998562",
         "regime": "poly_quad",
-        "tail_threshold": 15
+        "tail_threshold": 15,
+        "two_sided_maximizer_certified": true
       },
       "22": {
         "argmax_n": 6,
         "checked_max_n": 13,
         "max_ratio_upper_6dp": "0.998680",
         "regime": "poly_quad",
-        "tail_threshold": 14
+        "tail_threshold": 14,
+        "two_sided_maximizer_certified": true
       },
       "23": {
         "argmax_n": 6,
         "checked_max_n": 12,
         "max_ratio_upper_6dp": "0.998784",
         "regime": "poly_quad",
-        "tail_threshold": 13
+        "tail_threshold": 13,
+        "two_sided_maximizer_certified": true
       },
       "24": {
         "argmax_n": 6,
         "checked_max_n": 12,
         "max_ratio_upper_6dp": "0.998877",
         "regime": "poly_quad",
-        "tail_threshold": 13
+        "tail_threshold": 13,
+        "two_sided_maximizer_certified": true
       },
       "25": {
         "argmax_n": 6,
         "checked_max_n": 11,
         "max_ratio_upper_6dp": "0.998959",
         "regime": "poly_quad",
-        "tail_threshold": 12
+        "tail_threshold": 12,
+        "two_sided_maximizer_certified": true
       },
       "26": {
         "argmax_n": 6,
         "checked_max_n": 11,
         "max_ratio_upper_6dp": "0.999032",
         "regime": "poly_quad",
-        "tail_threshold": 12
+        "tail_threshold": 12,
+        "two_sided_maximizer_certified": true
       },
       "27": {
         "argmax_n": 6,
         "checked_max_n": 10,
         "max_ratio_upper_6dp": "0.999098",
         "regime": "poly_quad",
-        "tail_threshold": 11
+        "tail_threshold": 11,
+        "two_sided_maximizer_certified": true
       },
       "3": {
         "argmax_n": 8,
         "checked_max_n": 63,
         "max_ratio_upper_6dp": "0.986544",
         "regime": "markov",
-        "tail_threshold": 64
+        "tail_threshold": 64,
+        "two_sided_maximizer_certified": true
       },
       "4": {
         "argmax_n": 8,
         "checked_max_n": 86,
         "max_ratio_upper_6dp": "0.987894",
         "regime": "markov",
-        "tail_threshold": 87
+        "tail_threshold": 87,
+        "two_sided_maximizer_certified": true
       },
       "5": {
         "argmax_n": 8,
         "checked_max_n": 110,
         "max_ratio_upper_6dp": "0.989042",
         "regime": "markov",
-        "tail_threshold": 111
+        "tail_threshold": 111,
+        "two_sided_maximizer_certified": true
       },
       "6": {
         "argmax_n": 8,
         "checked_max_n": 136,
         "max_ratio_upper_6dp": "0.990418",
         "regime": "markov",
-        "tail_threshold": 137
+        "tail_threshold": 137,
+        "two_sided_maximizer_certified": true
       },
       "7": {
         "argmax_n": 8,
         "checked_max_n": 161,
         "max_ratio_upper_6dp": "0.991727",
         "regime": "markov",
-        "tail_threshold": 162
+        "tail_threshold": 162,
+        "two_sided_maximizer_certified": true
       },
       "8": {
         "argmax_n": 8,
         "checked_max_n": 188,
         "max_ratio_upper_6dp": "0.992867",
         "regime": "markov",
-        "tail_threshold": 189
+        "tail_threshold": 189,
+        "two_sided_maximizer_certified": true
       },
       "9": {
         "argmax_n": 8,
         "checked_max_n": 78,
         "max_ratio_upper_6dp": "0.993826",
         "regime": "rat_quad",
-        "tail_threshold": 79
+        "tail_threshold": 79,
+        "two_sided_maximizer_certified": true
       }
     }
   },
@@ -224,36 +273,43 @@
     "2": {
       "U_up_ceil": 628,
       "n0": 44,
+      "tau_lt_0_30": true,
       "xq": "23/25"
     },
     "3": {
       "U_up_ceil": 209,
       "n0": 64,
+      "tau_lt_0_30": true,
       "xq": "47/50"
     },
     "4": {
       "U_up_ceil": 277,
       "n0": 87,
+      "tau_lt_0_30": true,
       "xq": "24/25"
     },
     "5": {
       "U_up_ceil": 236,
       "n0": 111,
+      "tau_lt_0_30": true,
       "xq": "29/30"
     },
     "6": {
       "U_up_ceil": 177,
       "n0": 137,
+      "tau_lt_0_30": true,
       "xq": "97/100"
     },
     "7": {
       "U_up_ceil": 201,
       "n0": 162,
+      "tau_lt_0_30": true,
       "xq": "39/40"
     },
     "8": {
       "U_up_ceil": 300,
       "n0": 189,
+      "tau_lt_0_30": true,
       "xq": "49/50"
     }
   },
@@ -279,43 +335,43 @@
       "all_shifted_coeffs_nonneg": true,
       "diff_const_at_q2": 5,
       "diff_deg_u": 1,
-      "matches_gp_table2": true
+      "matches_gp_table3": true
     },
     "2": {
       "all_shifted_coeffs_nonneg": true,
       "diff_const_at_q2": 9,
       "diff_deg_u": 1,
-      "matches_gp_table2": true
+      "matches_gp_table3": true
     },
     "3": {
       "all_shifted_coeffs_nonneg": true,
       "diff_const_at_q2": 37,
       "diff_deg_u": 2,
-      "matches_gp_table2": true
+      "matches_gp_table3": true
     },
     "4": {
       "all_shifted_coeffs_nonneg": true,
       "diff_const_at_q2": 1176,
       "diff_deg_u": 5,
-      "matches_gp_table2": true
+      "matches_gp_table3": true
     },
     "5": {
       "all_shifted_coeffs_nonneg": true,
       "diff_const_at_q2": 79072,
       "diff_deg_u": 11,
-      "matches_gp_table2": true
+      "matches_gp_table3": true
     },
     "6": {
       "all_shifted_coeffs_nonneg": true,
       "diff_const_at_q2": 6424256,
       "diff_deg_u": 16,
-      "matches_gp_table2": true
+      "matches_gp_table3": true
     },
     "7": {
       "all_shifted_coeffs_nonneg": true,
       "diff_const_at_q2": 1763792512,
       "diff_deg_u": 24,
-      "matches_gp_table2": true
+      "matches_gp_table3": true
     }
   },
   "status": "ZERO_FLOAT_ALL_PASS"

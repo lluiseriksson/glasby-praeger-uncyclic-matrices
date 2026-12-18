@@ -6,9 +6,9 @@ Glasby-Praeger Conjecture 3 (J. Algebra 322 (2009), 766-790).
 Includes:
 1. Direct brute-force matrix enumeration over F_2, F_3, F_5 verifying unc(n,q)
    from the primary-component definition (independent of generating functions).
-2. Exact zero-float AST=(0,0,0) and certificate parity checks.
+2. Exact zero-float AST=(0,0,0), two-sided maximizer certification, and JSON parity checks.
 3. Adversarial negative controls proving sharpness of alpha=1/2, boundary at q=27,
-   tightness of the majorant constants, and uniqueness of the global minimum c_6=3/4.
+   uniqueness of the global minimum c_6=3/4, and Lemma 5.1 necklace bounds.
 """
 
 import itertools
@@ -16,14 +16,11 @@ import json
 import os
 import sys
 from fractions import Fraction
-import pytest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO_ROOT, "verify"))
 import verify_zero_float as vzf  # noqa: E402
 
-
-# ---------- Helpers for brute-force finite-field matrix enumeration ----------
 
 def mat_mul_mod(A, B, p):
     n = len(A)
@@ -31,7 +28,6 @@ def mat_mul_mod(A, B, p):
 
 
 def mat_eval_poly_mod(A, coeffs, p):
-    """Evaluate sum_k coeffs[k] * A^k mod p (coeffs[0] is constant term)."""
     n = len(A)
     res = [[0] * n for _ in range(n)]
     pw = [[1 if i == j else 0 for j in range(n)] for i in range(n)]
@@ -49,14 +45,12 @@ def is_zero_mat(M):
 
 
 def charpoly_2x2(A, p):
-    # t^2 - tr(A)*t + det(A)
     tr = (A[0][0] + A[1][1]) % p
     det = (A[0][0] * A[1][1] - A[0][1] * A[1][0]) % p
     return [det, (-tr) % p, 1]
 
 
 def charpoly_3x3(A, p):
-    # t^3 - c2 t^2 + c1 t - c0
     tr = (A[0][0] + A[1][1] + A[2][2]) % p
     m01 = (A[0][0] * A[1][1] - A[0][1] * A[1][0]) % p
     m02 = (A[0][0] * A[2][2] - A[0][2] * A[2][0]) % p
@@ -80,7 +74,6 @@ def poly_eval_mod(coeffs, x, p):
 
 
 def poly_div_linear(coeffs, r, p):
-    # Divide monic poly by (t - r) mod p
     deg = len(coeffs) - 1
     q = [0] * deg
     rem = coeffs[-1]
@@ -100,7 +93,6 @@ def poly_mul_mod(a, b, p):
 
 
 def factor_deg_le3_mod(coeffs, p):
-    """Factor a monic polynomial of degree 2 or 3 over F_p into list of (irred_poly, mult)."""
     cur = list(coeffs)
     roots = {}
     while len(cur) > 1:
@@ -115,21 +107,16 @@ def factor_deg_le3_mod(coeffs, p):
         cur = poly_div_linear(cur, found, p)
     factors = [([(-r) % p, 1], mult) for r, mult in roots.items()]
     if len(cur) > 1:
-        # Remaining polynomial of degree 2 or 3 with no roots in F_p is irreducible over F_p
         factors.append((cur, 1))
     return factors
 
 
 def is_uncyclic_bruteforce(A, p):
-    """A matrix A in M(n, F_p) (n in {2,3}) is uncyclic iff every irreducible factor g
-    of c_A(t) has multiplicity a >= 2 and m_A(t) divides c_A(t)/rad(c_A(t))."""
     n = len(A)
     cp = charpoly_2x2(A, p) if n == 2 else charpoly_3x3(A, p)
     facs = factor_deg_le3_mod(cp, p)
-    # Every irreducible factor must have multiplicity >= 2 (otherwise primary component is cyclic!)
     if any(mult < 2 for _g, mult in facs):
         return False
-    # Build c_A(t) / rad(c_A(t)) = prod g^{mult - 1}
     quot = [1]
     for g, mult in facs:
         for _ in range(mult - 1):
@@ -145,8 +132,6 @@ def count_uncyclic_bruteforce(n, p):
             cnt += 1
     return cnt
 
-
-# ---------- Test Suite ----------
 
 def test_bruteforce_matrix_enumeration():
     """Directly enumerate ALL matrices in M(2,2), M(3,2), M(2,3), M(2,5) and check unc(n,q)."""
@@ -165,7 +150,9 @@ def test_zero_float_ast_and_summary():
         data = json.load(fh)
     assert data["status"] == "ZERO_FLOAT_ALL_PASS"
     assert data["analytic_regime"]["q0_universal"] == 28
-    assert data["finite_windows_2_to_27"]["total_pairs_verified"] > 1000
+    assert data["finite_windows_2_to_27"]["total_pairs_verified"] == 1204
+    for q_str, win in data["finite_windows_2_to_27"]["windows"].items():
+        assert win["two_sided_maximizer_certified"] is True, f"Unverified maximizer at q={q_str}"
 
 
 def test_hp_and_zero_float_parity():
@@ -182,23 +169,19 @@ def test_hp_and_zero_float_parity():
 
 
 def test_adversarial_sharpness_alpha_lt_half_fails():
-    """Negative control: replacing 1/2 by any alpha < 1/2 violates the inequality at n=4,6 for large q."""
-    alpha = Fraction(499, 1000)  # < 1/2
+    """Negative control: replacing 1/2 by alpha = 499/1000 < 1/2 violates the inequality at n=4, q=2000."""
+    alpha = Fraction(499, 1000)
     q = 2000
-    # Exact unc(4, q) = q^11 + 2*q^10 - 2*q^7 - q^5 + q^4
     unc4 = q ** 11 + 2 * q ** 10 - 2 * q ** 7 - q ** 5 + q ** 4
     lhs = Fraction(unc4, q ** 16)
     rhs_bad = Fraction(1, q) * (Fraction(1, q) + alpha / (q ** 2)) ** 4
-    assert lhs > rhs_bad, "Expected sharpness failure for alpha = 0.499 at n=4, q=2000"
-
-    # Also verify exact alpha = 1/2 succeeds at n=4, q=2000
+    assert lhs > rhs_bad
     rhs_good = Fraction(1, q) * (Fraction(1, q) + Fraction(1, 2 * q ** 2)) ** 4
     assert lhs < rhs_good
 
 
 def test_adversarial_q0_boundary_at_27():
-    """Negative control: the universal polynomial discriminant 4*C2*C0 - C1^2 is NEGATIVE at q=27
-    and STRICTLY POSITIVE at q=28, confirming q_0 = 28 is exact for the polynomial quadratic."""
+    """Negative control: discriminant 4*C2*C0 - C1^2 is negative at q=27 and positive at q=28."""
     import sympy as sp
     t = sp.Symbol("t")
     m = sp.Symbol("m")
@@ -237,7 +220,7 @@ def test_cn_unique_global_minimum_at_6():
     for n in range(4, 200, 2):
         if n == 6:
             continue
-        assert c_even(n) > Fraction(3, 4), f"Unexpected c_{n} = {c_even(n)}"
+        assert c_even(n) > Fraction(3, 4)
 
 
 def test_N_irred_lower_bound_all_small():

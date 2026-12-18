@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Generate publication-quality figures for the Glasby-Praeger Conjecture 3 paper
-using 50-digit mpmath computations (zero low-precision approximations).
+Generate publication-quality figures for the Glasby-Praeger Conjecture 3 paper.
+Evaluates the power series at 50-digit mpmath working precision before converting
+final coordinates to IEEE float for matplotlib rendering.
 """
 
 import os
@@ -99,14 +100,14 @@ def main():
 
     plt.rcParams.update({
         "font.size": 10,
-        "axes.labelsize": 11,
+        "axes.labelsize": 10.5,
         "axes.titlesize": 11,
-        "legend.fontsize": 9,
+        "legend.fontsize": 8.8,
         "figure.dpi": 200,
     })
 
     # Figure 1: Normalized ratio R(n, q) across n = 2..40 for q = 2, 3, 5, 10, 28, 100
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.1))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.3))
     qs1 = [2, 3, 5, 10, 28, 100]
     colors = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#17becf"]
     ns1 = list(range(2, 41))
@@ -115,19 +116,19 @@ def main():
         ax1.plot(ns1, rs[1:], marker="o", markersize=2.6, linewidth=1.5, color=col, label=f"$q={q}$")
     ax1.axhline(1.0, color="black", linestyle="--", linewidth=1.1, label="Conjecture 3 ceiling ($R=1$)")
     ax1.set_xlabel("Matrix dimension $n$")
-    ax1.set_ylabel(r"Normalized ratio $R(n,q) = \delta(n,q) / [q^{-1}(q^{-1} + \frac{1}{2}q^{-2})^n]$")
+    ax1.set_ylabel(r"Normalized ratio $R(n,q)$")
     ax1.set_title("Global Conjecture 3 Ratio Landscape ($2 \\leq n \\leq 40$)")
     ax1.set_ylim(0.0, 1.05)
     ax1.grid(True, alpha=0.25)
     ax1.legend(loc="lower left", frameon=True)
 
-    # Panel B: Zoom near R = 1 for n = 4..14 showing sharp peak at n = 6, 8
+    # Panel B: Zoom near R = 1 for n = 4..14
     ns_zoom = list(range(4, 15))
     for q, col in zip([3, 5, 10, 28, 100], colors[1:]):
         rs, _ = compute_series(q, 14)
         ax2.plot(ns_zoom, rs[3:14], marker="s", markersize=3.5, linewidth=1.6, color=col, label=f"$q={q}$")
     ax2.axhline(1.0, color="black", linestyle="--", linewidth=1.1)
-    ax2.axvline(6, color="gray", linestyle=":", linewidth=1.0, label="Extremal $n=6$ ($c_6=3/4$)")
+    ax2.axvline(6, color="gray", linestyle=":", linewidth=1.0, label="Minimal large-$q$ defect $n=6$ ($c_6=3/4$)")
     ax2.set_xlabel("Matrix dimension $n$")
     ax2.set_ylabel(r"Normalized ratio $R(n,q)$")
     ax2.set_title("Peak Structure Near Unity ($4 \\leq n \\leq 14$)")
@@ -135,12 +136,12 @@ def main():
     ax2.grid(True, alpha=0.25)
     ax2.legend(loc="lower right", frameon=True)
 
-    fig.tight_layout()
-    fig.savefig(os.path.join(fig_dir, "fig1_ratio_landscape.png"), dpi=220)
+    fig.tight_layout(pad=1.2)
+    fig.savefig(os.path.join(fig_dir, "fig1_ratio_landscape.png"), dpi=220, bbox_inches="tight")
     plt.close(fig)
 
     # Figure 2: Sub-exponential scaling log(q^n delta(n,q)) vs exponential ceiling and n^{1/3}/log_q(n)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.1))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.3))
     N2 = 160
     ns2 = list(range(2, N2 + 1))
     for q, col in zip([2, 3, 5], ["#1f77b4", "#ff7f0e", "#2ca02c"]):
@@ -155,7 +156,6 @@ def main():
     ax1.grid(True, alpha=0.25)
     ax1.legend(loc="upper left", fontsize=8, frameon=True)
 
-    # Panel B: Ratio log(q^n delta(n,q)) / (n^{1/3} / log_q(n)) for n = 20..160
     ns_s = list(range(20, N2 + 1))
     for q, col in zip([2, 3, 5], ["#1f77b4", "#ff7f0e", "#2ca02c"]):
         _, lq = compute_series(q, N2)
@@ -166,12 +166,12 @@ def main():
         ax2.plot(ns_s, scaled, linewidth=1.8, color=col, label=f"$q={q}$")
     ax2.set_xlabel("Matrix dimension $n$")
     ax2.set_ylabel(r"$\log(q^n \delta(n,q)) \,/\, (n^{1/3} / \log_q n)$")
-    ax2.set_title(r"Stabilization on the $\Theta_q(n^{1/3}/\log_q n)$ Scale")
+    ax2.set_title(r"Pre-Asymptotic Ratio on the $n^{1/3}/\log_q n$ Scale")
     ax2.grid(True, alpha=0.25)
     ax2.legend(loc="best", frameon=True)
 
-    fig.tight_layout()
-    fig.savefig(os.path.join(fig_dir, "fig2_subexponential_scaling.png"), dpi=220)
+    fig.tight_layout(pad=1.2)
+    fig.savefig(os.path.join(fig_dir, "fig2_subexponential_scaling.png"), dpi=220, bbox_inches="tight")
     plt.close(fig)
     print("FIGURES_GENERATED_OK")
 
